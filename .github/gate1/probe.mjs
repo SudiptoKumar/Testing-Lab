@@ -68,9 +68,31 @@ log("booted candidate:", booted);
 // APK install attempt via file input, if any.
 if (apk && fs.existsSync(apk)) {
   const inputs = await page.$$("input[type=file]");
-  log("file inputs:", inputs.length);
-  if (inputs.length) {
-    await inputs[0].uploadFile(apk).catch((e) => log("upload fail", e.message));
+  const accepts = await page.evaluate(() =>
+    [...document.querySelectorAll("input[type=file]")].map((i) => i.accept || "(none)"));
+  log("file inputs:", inputs.length, "accepts:", accepts.join(" | "));
+  // Use the real Install APK button + file chooser (first input was wrong in run 1).
+  let uploaded = false;
+  try {
+    const [chooser] = await Promise.all([
+      page.waitForFileChooser({ timeout: 30000 }),
+      page.evaluate(() => {
+        const el = [...document.querySelectorAll("button, [role=button]")]
+          .find((e) => /install apk/i.test(e.innerText || ""));
+        if (!el) throw new Error("Install APK button not found");
+        el.click();
+      }),
+    ]);
+    await chooser.accept([apk]);
+    uploaded = true;
+    log("APK sent via Install APK chooser");
+  } catch (e) { log("chooser fail", e.message); }
+  if (!uploaded && inputs.length) {
+    const idx = Math.max(0, accepts.findIndex((a) => /apk/i.test(a)));
+    await inputs[idx].uploadFile(apk).catch((e) => log("upload fail", e.message));
+    uploaded = true;
+  }
+  if (uploaded) {
     for (let i = 1; i <= 6; i++) {
       await new Promise((r) => setTimeout(r, 60000));
       await shot(`apk-${String(i).padStart(2, "0")}`);
