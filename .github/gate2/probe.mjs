@@ -19,7 +19,7 @@ await new Promise(r=>setTimeout(r,15000));
 await shot("00-loaded");
 const iso=await page.evaluate(()=>({coi:window.crossOriginIsolated,sab:typeof SharedArrayBuffer,sw:!!navigator.serviceWorker?.controller})).catch(e=>({err:e.message}));
 log("isolation",JSON.stringify(iso));
-const clicked=await page.evaluate(()=>{const els=[...document.querySelectorAll("button,[role=button],a")];const hit=els.find(e=>/^\s*start\b/i.test(e.innerText||""))||els.find(e=>/start/i.test(e.innerText||""));if(hit){hit.click();return(hit.innerText||"").trim().slice(0,80);}return "";});
+const clicked=await page.evaluate(()=>{const els=[...document.querySelectorAll("button,[role=button],a")];const hit=els.find(e=>/^\s*start\s*(android)?\s*$/i.test((e.innerText||"").trim()));if(hit){hit.click();return(hit.innerText||"").trim().slice(0,80);}return "";});
 log("clicked:",clicked||"(none - start=1 autostart?)");
 await shot("01-after-start");
 let booted=false;
