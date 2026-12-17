@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.ts-build/
+.test-build/
+.vite/
+.env
+.env.local
+.DS_Store
