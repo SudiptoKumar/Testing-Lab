@@ -1,0 +1,79 @@
+name: Gate 1 stock local proof (CI only)
+
+# Manual dispatch only. CI proof of stock upstream WasmDroid local mode;
+# not a public service, no deploy. Branch gate1-ci-proof only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Testing-Lab (probe only)
+        uses: actions/checkout@v4
+
+      - name: Runner facts
+        run: |
+          uname -a; nproc; free -h; df -h . | tail -1
+          node -v; google-chrome --version || chromium --version || true
+
+      - name: Clone stock WasmDroid pinned, unchanged
+        run: |
+          git clone --recurse-submodules https://github.com/Aditya1404Sal/wasmdroid upstream
+          git -C upstream checkout 2e83d866d3a5c948dceed47a72fcf9486005729f
+          git -C upstream submodule update --init --recursive
+          git -C upstream rev-parse HEAD
+          git -C upstream status --porcelain
+
+      - name: Start stock local mode in background
+        run: |
+          cd upstream
+          nohup node local/run.mjs > ../server.log 2>&1 &
+          echo $! > ../server.pid
+          cd ..
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8497/; then echo "server up after ${i}0s"; break; fi
+            sleep 10
+          done
+          curl -sI http://127.0.0.1:8497/ | head -20 || true
+          tail -20 server.log
+
+      - name: Download Function Keyboard APK (latest release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download --repo SudiptoKumar/function-keyboard --pattern '*.apk' --dir apk || echo "APK download failed"
+          ls -la apk/ || true
+          sha256sum apk/*.apk || true
+
+      - name: Install probe driver
+        run: npm install --no-save --prefix .github/gate1 puppeteer-core@23
+
+      - name: Boot proof probe (screenshots + logs)
+        run: |
+          mkdir -p gate1-out
+          APK=$(ls apk/*.apk 2>/dev/null | head -1)
+          echo "APK=$APK"
+          timeout 4200 node .github/gate1/probe.mjs "$APK" 2>&1 | tee gate1-out/probe.log
+        continue-on-error: true
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p gate1-out
+          cp server.log gate1-out/ 2>/dev/null || true
+          free -h > gate1-out/runner.txt; nproc >> gate1-out/runner.txt
+          ls -la gate1-out/
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate1-evidence
+          path: gate1-out/
+          if-no-files-found: warn
