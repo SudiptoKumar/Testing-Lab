@@ -4,6 +4,9 @@ name: Gate 1 stock local proof (CI only)
 # not a public service, no deploy. Branch gate1-ci-proof only.
 on:
   workflow_dispatch:
+  push:
+    branches: [gate1-ci-proof]
+    paths: [".github/workflows/gate1-ci-proof.yml", ".github/gate1/**"]
 
 permissions:
   contents: read
