@@ -28,7 +28,7 @@ for(let i=1;i<=40;i++){
   const text=await shot(`boot-${String(i).padStart(2,"0")}`);
   const canvas=await page.evaluate(()=>[...document.querySelectorAll("canvas")].map(c=>`${c.width}x${c.height}`)).catch(()=>[]);
   log("canvases:",canvas.join(",")||"none");
-  if(canvas.some(c=>parseInt(c)>=720)&&i>=3){booted=true;break;}
+  if(canvas.some(c=>parseInt(c)>=720)&&i>=15){booted=true;break;}
   if(/could not|not supported|unsupported/i.test(text)&&i>5)break;
 }
 await shot("02-boot-final");log("booted candidate:",booted);
