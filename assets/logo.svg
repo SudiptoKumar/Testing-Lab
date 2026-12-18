@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Android Testing Lab logo">
+  <rect width="512" height="512" rx="112" fill="#0B1220"/>
+  <rect x="156" y="72" width="200" height="368" rx="36" fill="none" stroke="#2DD4BF" stroke-width="20"/>
+  <line x1="226" y1="112" x2="286" y2="112" stroke="#2DD4BF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M196 252a60 60 0 0 1 120 0z" fill="#2DD4BF"/>
+  <line x1="214" y1="182" x2="192" y2="146" stroke="#2DD4BF" stroke-width="14" stroke-linecap="round"/>
+  <line x1="298" y1="182" x2="320" y2="146" stroke="#2DD4BF" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="230" cy="226" r="10" fill="#0B1220"/>
+  <circle cx="282" cy="226" r="10" fill="#0B1220"/>
+  <rect x="196" y="266" width="120" height="86" rx="18" fill="#2DD4BF"/>
+  <path d="M238 292l44 17-44 17z" fill="#0B1220"/>
+  <circle cx="256" cy="402" r="10" fill="#2DD4BF"/>
+</svg>

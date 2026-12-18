@@ -1,117 +1,137 @@
-# Android Lab
+<div align="center">
 
-Android Lab is an independent browser-based workspace for inspecting Android APK files and handing off to a separate browser-hosted Android runtime.
+<img src="assets/logo.png" alt="Android Testing Lab logo" width="160" height="160">
 
-This repository contains the Stage 1 website foundation and the Stage 2 runtime handoff adapter. It does not bundle an Android system image or claim to control an Android session.
+# Android Testing Lab
 
-## Current release scope
+**Run Android in your browser. Test any APK — no phone, no Android Studio.**
 
-Implemented:
+Android Testing Lab is a free, open workspace for inspecting and running Android apps. Use the live in-browser runtime, or run the whole lab on your own computer with one setup command and stream it to any device — phone, laptop, or tablet — as lite video + tap.
 
-- Responsive React-free TypeScript/Vite static website.
-- Landing, lab, agent, privacy draft, terms draft and custom not-found pages.
-- Local APK ZIP inspection, SHA-256 calculation and native ABI detection.
-- Browser preflight for secure context, WebGL2, JSPI, memory estimate and OPFS.
-- External WasmDroid runtime handoff in a separate tab.
-- JSON report export.
-- Exact HTTPS / localhost HTTP runtime URL allowlist.
-- Route metadata, canonical URL, Open Graph image, JSON-LD, manifest and icons.
-- Vercel headers and exact known-route rewrites.
+[![Live site](https://img.shields.io/badge/Live-apptestlab.vercel.app-2DD4BF?style=flat-square)](https://apptestlab.vercel.app)
+[![Runtime](https://img.shields.io/badge/Runtime-android--lab--runtime.pages.dev-0B1220?style=flat-square)](https://android-lab-runtime.pages.dev)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Cost](https://img.shields.io/badge/Cost-%240-success?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/Setup-Windows%20%7C%20Linux-informational?style=flat-square)](#easy-setup-one-command)
 
-Not implemented:
+[Open the lab](https://apptestlab.vercel.app) · [Open the runtime](https://android-lab-runtime.pages.dev) · [Easy setup](#easy-setup-one-command) · [How it works](#how-it-works)
 
-- WasmDroid embedding or parent-page SDK.
-- Automatic APK transfer to the runtime tab.
-- Android boot/install telemetry from the upstream page.
-- MCP server or callable AI device-control tools.
-- Cloud Android worker, user accounts, database, server-side APK storage or analytics.
+</div>
 
-The user must select the APK again in the separate WasmDroid tab. The website cannot verify that Android booted, the APK installed, or an app navigated successfully.
+## Screenshots
 
-## Requirements
+| Android home (live runtime) | App installed and launched |
+| --- | --- |
+| <img src="docs/screenshots/android-home.png" alt="Android 17 home screen in the browser runtime" width="420"> | <img src="docs/screenshots/app-installed.png" alt="Function Keyboard installed and launched in the runtime" width="420"> |
 
-- Node.js 20.19 or newer.
-- npm.
-- Network access to the npm registry for the first dependency installation.
-- A modern browser for local testing.
+Real screenshots from the verified live boot test (Gate 3, 2026-12-18): Android 17 restored in 9.8 seconds, Function Keyboard installed and auto-launched, zero outbound network from the guest.
 
-## Install and run
+## Two ways to run
 
-```bash
-npm ci
-cp .env.example .env.local
-```
+|  | In-browser runtime | Easy setup (your computer) |
+| --- | --- | --- |
+| Where Android runs | Your browser tab (WasmDroid) | Your PC/laptop (redroid container) |
+| Download | ~440 MB first visit, then cached | One-time setup download |
+| Viewer | Same device | Any device — lite video + tap only |
+| Best for | Desktop Chrome/Edge, quick look | Phone testing, weak devices, 2–3 users |
+| Honest limit | Heavy RAM; weak phones may crash | Host computer must stay on |
 
-Set `SITE_URL` in `.env.local` to the canonical HTTPS origin. For local development, Vite falls back to `http://localhost:5173` if `SITE_URL` is not set.
+## Features
 
-```bash
-npm run dev
-```
+- **APK inspection, fully local** — package, version, ABIs, SHA-256, parsed in your browser. Nothing is uploaded.
+- **Real Android in the browser** — Android 17 (LineageOS) restored from snapshot, guest internet off, no login, no human check.
+- **Install and launch APKs** — drop an ARM64 APK, it installs and opens inside the runtime.
+- **One-command own-PC lab** — Windows PowerShell or Linux shell installs every dependency automatically, then opens the lab in your browser.
+- **Lite streaming viewer** — the phone only receives video and sends taps. No 440 MB download on the phone.
+- **Password-gated, localhost-only** — the own-PC lab binds to `127.0.0.1` behind a generated password. ADB is never published.
+- **$0 forever** — static hosting for the runtime, your own hardware for the lab. No accounts, no database, no tracking.
 
-Open the local URL printed by Vite.
+## How it works
 
-## Tests and quality checks
+**In-browser:** the runtime is a self-hosted WasmDroid build served as static chunks from Cloudflare Pages. Your browser downloads the Android image once, caches it, and restores a saved phone snapshot locally. A fail-closed offline network card keeps the guest fully offline — verified zero outbound requests, no session server, no Turnstile, no relay.
 
-```bash
-npm test
-npm run audit:source
-npm run lint
-```
+**Own PC:** `easy-setup/` installs Docker, runs Android 14 in a redroid container with guest internet off and no route to your home LAN, and streams it with ws-scrcpy behind a Caddy password gate. On Windows it auto-creates an Ubuntu VM (stock WSL2 kernels lack Android binder, so redroid cannot boot there); on Linux it runs directly.
 
-The test script first compiles the application with the strict TypeScript configuration, then runs the Node test suite.
+## Easy setup (one command)
 
-The lint command runs ESLint, Stylelint, Prettier and the source-policy audit. The production build runs `tsc --noEmit`, Stylelint/CSS validation, the source-policy audit and then Vite, in that order. Build and test runners print child-process spawn errors rather than returning an empty failure.
+Download this repository, open a terminal in the `easy-setup` folder, run one command. Everything else is automatic.
 
-## Production build
-
-Set `SITE_URL` to the final HTTPS origin before building:
+**Linux** (Arch/CachyOS, Ubuntu/Debian, Fedora):
 
 ```bash
-SITE_URL=https://your-real-domain.example npm run build
-npm run preview
+chmod +x install.sh && ./install.sh
 ```
 
-`SITE_URL` is build-time only. It is used for canonical URLs, Open Graph URLs, JSON-LD, `robots.txt` and `sitemap.xml`. Production builds fail if it is missing or is not an HTTPS origin.
+**Windows 10/11** (PowerShell):
 
-The generated sitemap contains `/`, `/lab` and `/agent`. The privacy and terms pages are legal drafts and are excluded from the sitemap and marked `noindex`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
 
-## Vercel deployment
+Then the browser opens `http://127.0.0.1:8000` — username `lab`, password shown by the installer. Drag and drop an APK onto the page to install it.
 
-1. Import the repository into Vercel.
-2. Set the project root to the repository root.
-3. Set `SITE_URL` to the exact canonical HTTPS origin.
-4. Set `VITE_RUNTIME_URL` only if a reviewed runtime fork is ready. The default is the upstream WasmDroid demo.
-5. Set `VITE_RUNTIME_NAME` to the runtime label if overriding the default.
-6. Use `npm ci` to install the exact dependency versions recorded in the committed `package-lock.json`.
-7. Use `npm run build` as the build command and `dist` as the output directory.
+Commands: `./install.sh start | stop | status | uninstall | --dry-run` (Windows: `.\install.ps1 -Start|-Stop|-Status|-Uninstall|-DryRun`).
 
-The Vercel configuration rewrites only the known application routes. Unknown routes are not sent to the SPA; Vercel serves `404.html` with an HTTP 404 response. `500.html` is included as a static server-error page. Automatic replacement of Vercel platform error pages with `500.html` is an Enterprise-only Vercel feature; on Hobby, the file remains directly accessible but platform errors may still use Vercel's default page.
+> Never pipe a random internet script into your shell. Download this folder, read the script, verify its SHA-256, then run it. The installer hash-verifies the Ubuntu ISO and pins the streamer to an exact git commit.
 
-## Runtime handoff and CSP
+**Requirements:** 8 GB RAM minimum (16 GB comfortable for 2–3 sessions), 25 GB free disk on Linux / 45 GB on Windows, admin/sudo once, virtualization enabled on Windows. First Windows setup downloads ~3 GB and takes 15–30 minutes, with a possible one restart (setup auto-resumes). The host computer must stay on while the lab is in use.
 
-The main Vercel origin uses a strict CSP and does not host the Android runtime. The runtime opens as a top-level page on its own origin. This avoids weakening the website CSP to accommodate WebAssembly workers or cross-origin isolation.
+**Status:** candidate. Self-tested (dry-run, script parse, compose validation, hashes — see below). Real boot on a CachyOS laptop and a Windows PC is **NOT VERIFIED** yet.
 
-The current upstream runtime does not expose a documented embedding SDK or parent-page file-transfer API. A future fork needs a pinned commit, audited asset/licence provenance, runtime-origin response headers and a tested file-transfer/control path before automatic installation or MCP control can be claimed.
+## Self-test results (2026-12-18)
 
-See:
+| Check | Result |
+| --- | --- |
+| `install.sh --dry-run` | PASS (exit 0, nothing changed) |
+| `bash -n install.sh`, `sh -n ws-entrypoint.sh` | PASS |
+| `compose.yaml` parses | PASS |
+| easy-setup v2 zip SHA-256 | `ad4c9348a1ccbac70b2494d2efd0f7b3033101d1afb4ce88471a9df8c056a951` |
+| Live site `apptestlab.vercel.app` | HTTP 200 |
+| Live runtime `android-lab-runtime.pages.dev` | HTTP 200, boot + APK launch verified (Gate 3) |
+| Real own-PC Android boot | NOT VERIFIED — first test is a CachyOS laptop, then Windows |
 
-- `docs/csp-performance.md`
-- `docs/runtime-integration.md`
-- `LICENSES/THIRD-PARTY-NOTICES.md`
+Audit fixes in v2: login password hash quoting (unquoted `$` signs broke login), Arch/CachyOS partial-upgrade risk, Windows VM provisioning order and silent-copy failures.
 
-## Storage and privacy
+## Privacy and safety
 
-- APK bytes are read in the user's browser for inspection.
-- The website does not upload APKs to a server.
-- No account or database is required.
-- No analytics or third-party script is included.
-- The runtime is an external website and has its own privacy and storage behavior.
-- The privacy and terms pages are drafts for legal review, not compliance statements.
+- APK inspection happens entirely in your browser; files never leave your device.
+- The in-browser guest has internet off and makes zero outbound requests (verified by network log).
+- The own-PC guest has no internet and no route to your home LAN; ADB is never exposed; a password is required even on localhost.
+- An untrusted APK still runs in a privileged container on the host PC. Treat the host as a test machine, keep it invite-only, and wipe data between strangers (`uninstall`).
+- No accounts, no analytics, no server-side APK storage.
 
-## Build artifact policy
+## Tech stack
 
-Do not commit or ship `dist/`, `.test-build/` or `node_modules/`. The ZIP source package is intended to be built from source in a network-enabled environment. Large Android runtime assets must stay outside the Vercel deployment and are not included here.
+- **Website:** TypeScript + Vite, no framework, strict CSP and security headers, hosted on Vercel.
+- **In-browser runtime:** WasmDroid/unkernel (Android 17, LineageOS), static chunk delivery on Cloudflare Pages, service-worker range streaming, offline fail-closed network backend.
+- **Own-PC lab:** redroid (Android 14 container), ws-scrcpy streamer, Caddy password gate, Docker Compose; VirtualBox + Ubuntu VM on Windows.
 
-## License
+## Project structure
 
-The website source is MIT licensed. Third-party runtime assets are not bundled. Review the upstream WasmDroid, Linux, LineageOS and bundled application licences before redistributing any runtime image.
+```
+├── src/              Website (landing, lab, agent, privacy, terms)
+├── public/           Static assets, icons, manifest
+├── easy-setup/       One-command own-PC lab (install.sh / install.ps1)
+├── assets/           Logo (SVG + PNG)
+├── docs/screenshots/ Verified runtime screenshots
+├── tests/            Website test suite
+└── LICENSES/         Third-party license notices
+```
+
+## Credits and licenses
+
+- [WasmDroid / unkernel](https://github.com/Aditya1404Sal/wasmdroid) — in-browser Android runtime (MIT page/JS; kernel and virgl components GPL-2.0, notices in `LICENSES/`).
+- [redroid](https://github.com/remote-android/redroid-doc) — Android in a container (Apache-2.0).
+- [ws-scrcpy](https://github.com/NetrisTV/ws-scrcpy) — browser streamer (MIT), pinned to an exact commit by the installer.
+- LineageOS, microG, and F-Droid — guest system image. No Google apps, no official Android branding. Android is a trademark of Google LLC; this is an independent project.
+- This repository: [MIT](LICENSE).
+
+## Author
+
+Built by **Sudipto Kumar (Karn)** — [GitHub](https://github.com/SudiptoKumar) · [Portfolio](https://sudiptokumar.vercel.app) · [Buy Me a Coffee](https://buymeacoffee.com/sudiptokumar)
+
+<div align="center">
+
+**Android Testing Lab** — test the app, skip the phone.
+
+</div>
