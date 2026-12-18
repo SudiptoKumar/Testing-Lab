@@ -1,5 +1,5 @@
 // Import into Muse's existing Playwright CI harness; no runtime or hosting changes.
-import { validateChunkedAsset } from '../runtime/chunk-core.mjs';
+import { validateChunkedAsset } from './chunk-core.mjs';
 
 const channel = 'android-lab/runtime-progress';
 const workerVersion = 'android-lab-runtime-sw-v12-static-public';
