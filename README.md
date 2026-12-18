@@ -21,20 +21,20 @@ Android Testing Lab is a free, open workspace for inspecting and running Android
 ## Screenshots
 
 | Android home (live runtime) | App installed and launched |
-| --- | --- |
+| :---: | :---: |
 | <img src="docs/screenshots/android-home.png" alt="Android 17 home screen in the browser runtime" width="420"> | <img src="docs/screenshots/app-installed.png" alt="Function Keyboard installed and launched in the runtime" width="420"> |
+
 
 Real screenshots from the verified live boot test (Gate 3, 2026-12-18): Android 17 restored in 9.8 seconds, Function Keyboard installed and auto-launched, zero outbound network from the guest.
 
 ## Two ways to run
 
-|  | In-browser runtime | Easy setup (your computer) |
-| --- | --- | --- |
-| Where Android runs | Your browser tab (WasmDroid) | Your PC/laptop (redroid container) |
-| Download | ~440 MB first visit, then cached | One-time setup download |
-| Viewer | Same device | Any device — lite video + tap only |
-| Best for | Desktop Chrome/Edge, quick look | Phone testing, weak devices, 2–3 users |
-| Honest limit | Heavy RAM; weak phones may crash | Host computer must stay on |
+- **Where Android runs** — Your browser tab (WasmDroid) · Your PC/laptop (redroid container)
+- **Download** — ~440 MB first visit, then cached · One-time setup download
+- **Viewer** — Same device · Any device — lite video + tap only
+- **Best for** — Desktop Chrome/Edge, quick look · Phone testing, weak devices, 2–3 users
+- **Honest limit** — Heavy RAM; weak phones may crash · Host computer must stay on
+
 
 ## Features
 
@@ -80,15 +80,14 @@ Commands: `./install.sh start | stop | status | uninstall | --dry-run` (Windows:
 
 ## Self-test results (2026-12-18)
 
-| Check | Result |
-| --- | --- |
-| `install.sh --dry-run` | PASS (exit 0, nothing changed) |
-| `bash -n install.sh`, `sh -n ws-entrypoint.sh` | PASS |
-| `compose.yaml` parses | PASS |
-| easy-setup v2 zip SHA-256 | `ad4c9348a1ccbac70b2494d2efd0f7b3033101d1afb4ce88471a9df8c056a951` |
-| Live site `apptestlab.vercel.app` | HTTP 200 |
-| Live runtime `android-lab-runtime.pages.dev` | HTTP 200, boot + APK launch verified (Gate 3) |
-| Real own-PC Android boot | NOT VERIFIED — first test is a CachyOS laptop, then Windows |
+- **`install.sh --dry-run`** — PASS (exit 0, nothing changed)
+- **`bash -n install.sh`, `sh -n ws-entrypoint.sh`** — PASS
+- **`compose.yaml` parses** — PASS
+- **easy-setup v2 zip SHA-256** — `ad4c9348a1ccbac70b2494d2efd0f7b3033101d1afb4ce88471a9df8c056a951`
+- **Live site `apptestlab.vercel.app`** — HTTP 200
+- **Live runtime `android-lab-runtime.pages.dev`** — HTTP 200, boot + APK launch verified (Gate 3)
+- **Real own-PC Android boot** — NOT VERIFIED — first test is a CachyOS laptop, then Windows
+
 
 Audit fixes in v2: login password hash quoting (unquoted `$` signs broke login), Arch/CachyOS partial-upgrade risk, Windows VM provisioning order and silent-copy failures.
 
