@@ -1,0 +1,77 @@
+name: Gate 2 static public proof (CI only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [gate2-ci-proof, gate2-restore-diagnostic]
+    paths: [".github/workflows/gate2-ci-proof.yml", ".github/gate2/**", "gate2-candidate.zip"]
+permissions:
+  contents: read
+jobs:
+  gate2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner facts
+        run: |
+          uname -a; nproc; free -h; df -h . | tail -1; node -v
+          google-chrome --version || true
+      - name: Install pnpm pinned
+        run: npm install -g pnpm@12.14.0 && pnpm --version
+      - name: Unzip candidate
+        run: |
+          mkdir -p gate2-candidate
+          unzip -q gate2-candidate.zip -d gate2-candidate
+          sha256sum gate2-candidate.zip
+          ls gate2-candidate | head
+      - name: Candidate install + prepare + verify
+        working-directory: gate2-candidate
+        run: |
+          npm ci --no-audit --no-fund
+          npm run runtime:fetch
+          npm run runtime:prepare
+          npm run runtime:verify
+          du -sh runtime-site; find runtime-site -type f | wc -l
+          find runtime-site -type f -size +25M | head
+          ls runtime-site
+      - name: Static offline-snapshot blocker check (expected exit 1)
+        working-directory: gate2-candidate
+        continue-on-error: true
+        run: |
+          cat runtime-site/index.html
+          cat runtime-site/runtime-release.json || true
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assessOfflineSnapshot} from "./examples/gate2-restore-probe.mjs"; const m=JSON.parse(readFileSync("runtime-site/lineage/v10/17/1080/light/manifest.json","utf8")); console.log("devices",JSON.stringify(m.devices)); const r=assessOfflineSnapshot(m); console.log(JSON.stringify(r)); if(r.compatible!==true) process.exitCode=1;'
+      - name: Serve assembled runtime-site
+        run: |
+          nohup node .github/gate2/serve.mjs "$PWD/gate2-candidate/runtime-site" > server.log 2>&1 &
+          sleep 3
+          curl -sI http://127.0.0.1:8498/ | head -20
+          curl -s -o /dev/null -w "sets.json %{http_code}\n" http://127.0.0.1:8498/lineage/v10/17/sets.json
+          curl -s -o /dev/null -w "unknown %{http_code}\n" http://127.0.0.1:8498/nope-xyz
+      - name: Download Function Keyboard APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download --repo SudiptoKumar/function-keyboard --pattern '*.apk' --dir apk || echo APK_FAIL
+          ls -la apk/; sha256sum apk/*.apk || true
+      - name: Probe
+        run: |
+          npm install --no-save --prefix .github/gate2 puppeteer-core@23
+          mkdir -p gate2-out
+          APK=$(ls apk/*.apk 2>/dev/null | head -1)
+          timeout 900 node .github/gate2/probe.mjs "$APK" 2>&1 | tee gate2-out/probe.log
+        continue-on-error: true
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p gate2-out
+          cp server.log gate2-out/ 2>/dev/null || true
+          grep -c "/session" gate2-out/network.log || echo "session grep 0"
+          ls -la gate2-out/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate2-evidence
+          path: gate2-out/
+          if-no-files-found: warn
