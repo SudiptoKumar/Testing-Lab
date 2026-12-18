@@ -84,7 +84,7 @@ export function restoreReady(sample) {
     return false;
   }
   return (
-    url.pathname === '/vendor/v0.0.1-static-1/index.html' &&
+    (url.pathname === '/vendor/v0.0.1-static-1/index.html' || url.pathname === '/vendor/v0.0.1-static-1/') &&
     url.searchParams.get('android') === '17' &&
     url.searchParams.get('cpus') === '4' &&
     url.searchParams.get('wisp') === '0' &&
