@@ -1,0 +1,48 @@
+name: Gate 3 live runtime proof (CI only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [gate3-live-proof]
+    paths: [".github/workflows/gate3-live-proof.yml", ".github/gate3/**"]
+permissions:
+  contents: read
+jobs:
+  gate3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live headers check
+        run: |
+          curl -sI https://android-lab-runtime.pages.dev/ | head -25
+          curl -s -o /dev/null -w "sets.json %{http_code}\n" https://android-lab-runtime.pages.dev/lineage/v10/17/sets.json
+          curl -s -o /dev/null -w "unknown %{http_code}\n" https://android-lab-runtime.pages.dev/nope-xyz-gate3
+          curl -s https://android-lab-runtime.pages.dev/chunk-manifest.json | head -c 400; echo
+          google-chrome --version || true; node -v; free -h | head -2
+      - name: Download Function Keyboard APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download --repo SudiptoKumar/function-keyboard --pattern '*.apk' --dir apk || echo APK_FAIL
+          ls -la apk/; sha256sum apk/*.apk || true
+      - name: Probe live runtime
+        run: |
+          npm install --no-save --prefix .github/gate3 playwright-core@1
+          mkdir -p gate3-out
+          APK=$(ls apk/*.apk 2>/dev/null | head -1)
+          timeout 2400 node .github/gate3/probe.mjs "$APK" 2>&1 | tee gate3-out/probe.log
+        continue-on-error: true
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p gate3-out
+          cp /tmp/gate3-netlog.json gate3-out/ 2>/dev/null || true
+          cat gate3-out/verdict.json 2>/dev/null || echo "no verdict"
+          ls -la gate3-out/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate3-evidence
+          path: gate3-out/
+          if-no-files-found: warn
