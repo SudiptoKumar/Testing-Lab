@@ -1,0 +1,79 @@
+name: Gate 2 offline NIC proof (CI only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [gate2-offline-nic-proof]
+    paths: [".github/workflows/gate2-offline-nic-proof.yml", ".github/gate2nic/**", "gate2-candidate.zip"]
+permissions:
+  contents: read
+jobs:
+  gate2nic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner facts
+        run: |
+          uname -a; nproc; free -h; df -h . | tail -1; node -v
+          google-chrome --version || true
+      - name: Install pnpm pinned
+        run: npm install -g pnpm@12.14.0 && pnpm --version
+      - name: Unzip candidate
+        run: |
+          mkdir -p gate2-candidate
+          unzip -q gate2-candidate.zip -d gate2-candidate
+          sha256sum gate2-candidate.zip
+          find gate2-candidate -type f | wc -l
+      - name: Audit manifest tests lint build
+        working-directory: gate2-candidate
+        run: |
+          sha256sum -c SOURCE-MANIFEST.sha256 > /tmp/manifest.log && grep -c ': OK' /tmp/manifest.log
+          npm ci --no-audit --no-fund
+          npm test 2>&1 | tail -20
+          npm run lint 2>&1 | tail -20
+          SITE_URL=https://apptestlab.vercel.app npm run build 2>&1 | tail -20
+      - name: Runtime fetch prepare verify offline-proof
+        working-directory: gate2-candidate
+        run: |
+          npm run runtime:fetch
+          npm run runtime:prepare
+          npm run runtime:verify
+          node examples/offline-proof.mjs 2>&1 | tail -30
+          du -sh runtime-site; find runtime-site -type f | wc -l
+          echo "oversize:"; find runtime-site -type f -size +25M | head
+          grep -rn "challenges.cloudflare.com\|turnstile" runtime-site/vendor/v0.0.1-static-1/index.html || echo "no turnstile marker in vendor index"
+      - name: Serve assembled runtime-site
+        run: |
+          nohup node .github/gate2nic/serve.mjs "$PWD/gate2-candidate/runtime-site" > server.log 2>&1 &
+          sleep 3
+          curl -sI http://127.0.0.1:8498/ | head -20
+          curl -s -o /dev/null -w "sets.json %{http_code}\n" http://127.0.0.1:8498/lineage/v10/17/sets.json
+          curl -s -o /dev/null -w "unknown %{http_code}\n" http://127.0.0.1:8498/nope-xyz
+      - name: Download Function Keyboard APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download --repo SudiptoKumar/function-keyboard --pattern '*.apk' --dir apk || echo APK_FAIL
+          ls -la apk/; sha256sum apk/*.apk || true
+      - name: Probe
+        run: |
+          npm install --no-save --prefix .github/gate2nic playwright-core@1
+          mkdir -p gate2-out
+          APK=$(ls apk/*.apk 2>/dev/null | head -1)
+          timeout 3000 node .github/gate2nic/probe.mjs "$APK" 2>&1 | tee gate2-out/probe.log
+        continue-on-error: true
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p gate2-out
+          cp server.log gate2-out/ 2>/dev/null || true
+          cp /tmp/gate2-netlog.json gate2-out/ 2>/dev/null || true
+          cat gate2-out/verdict.json 2>/dev/null || echo "no verdict"
+          ls -la gate2-out/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate2-nic-evidence
+          path: gate2-out/
+          if-no-files-found: warn
