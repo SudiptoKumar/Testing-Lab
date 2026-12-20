@@ -453,6 +453,43 @@ h3 {
   font-size: var(--font-size-base);
   line-height: 1.7;
 }
+
+.option-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+.option-card {
+  display: flex;
+  flex-direction: column;
+}
+.option-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+}
+.option-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.option-list svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-brand);
+}
+.option-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-5);
+}
 .capability-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1235,6 +1272,9 @@ h3 {
     margin: 0;
   }
   .step-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .option-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .step-card {
