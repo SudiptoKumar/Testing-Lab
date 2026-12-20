@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "../../../lib/env";
-import { asyncDb } from "../../../lib/data/async-db.ts";
+import { asyncDb, ensureHostedSchema } from "../../../lib/data/async-db.ts";
 import { seal, contexts } from "../../../lib/auth/crypto";
 import { createSession } from "../../../lib/auth/session";
 import { cookieName, cookieOptions } from "../../../lib/auth/auth-cookies";
@@ -26,12 +26,18 @@ export async function GET(request: NextRequest) {
   if (request.nextUrl.searchParams.has("error")) return result(failurePath);
   const code = request.nextUrl.searchParams.get("code");
   if (!code || code.length > 1024) return result(loginFailure("code", next));
+  let stage = "exchange";
   try {
     const pair = await exchangeTokens({ code, redirect_uri: `${env.baseUrl}/auth/callback` });
+    stage = "identity";
     const identity = await githubIdentity(pair.accessToken);
+    stage = "probe";
     const probe = await githubGet("/user/codespaces?per_page=1", pair.accessToken);
     if (probe.status !== 200) throw new SignInError("probe");
     await probe.body?.cancel();
+    stage = "schema";
+    await ensureHostedSchema();
+    stage = "user";
     const timestamp = new Date().toISOString();
     const user = (await asyncDb().execute({ sql: `INSERT INTO users (github_id, login, name, avatar_url,
       token_cipher, token_expires_at, refresh_cipher, refresh_expires_at, token_scopes, created_at, last_seen_at)
@@ -48,11 +54,13 @@ export async function GET(request: NextRequest) {
     ] })).rows[0] as unknown as { id: number; blocked: number };
     if (user.blocked) return result(loginFailure("blocked", next));
     billingClient.invalidate(user.id);
+    stage = "session";
     await createSession(user.id);
     // The login page names this account next time. Logout keeps it on purpose.
     const last = lastLogin(identity.login);
     if (last) store.set(cookieName("last"), last, cookieOptions(LAST_LOGIN_MAX_AGE));
     // Offer a passkey once, on the next dashboard view, to a user who has none.
+    stage = "passkey";
     if (passkeyRelyingParty(env.baseUrl, SELF_HOST)) {
       if ((await passkeyIds(asyncDb(), user.id)).length === 0) {
         store.set(cookieName("passkey_offer"), "1", cookieOptions(PASSKEY_OFFER_MAX_AGE));
@@ -64,9 +72,19 @@ export async function GET(request: NextRequest) {
     }
     return result(next ?? "/app");
   } catch (error) {
-    // Do not log the request, provider payload, authorization code, or exception.
+    // Safe diagnostics only: stage, error name and code. Never the message,
+    // request, provider payload, authorization code, token, or secret: a
+    // provider message can hold the database URL or credentials.
+    const code = error instanceof SignInError ? error.code
+      : error && typeof error === "object" && "code" in error ? String(error.code) : "none";
+    const name = error instanceof Error ? error.name : typeof error;
+    console.error(`auth callback failed stage=${stage} name=${safeLog(name)} code=${safeLog(code)}`);
     return result(loginFailure(error instanceof SignInError ? error.code : "signin", next));
   }
+}
+
+function safeLog(value: string) {
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : "other";
 }
 
 function loginFailure(code: string, next: string | null) {
