@@ -27,9 +27,13 @@ website, no redirect to another service.
 
 Real screenshots from the live site and a real cloud phone — not mockups.
 
-| Live screen in the browser | Android home | APK installed and opened |
-|---|---|---|
-| <img src="docs/screenshots/live-screen.png" width="240" alt="Live cloud Android screen streaming inside the website" /> | <img src="docs/screenshots/android-home.png" width="240" alt="Cloud Android home screen with the installed app in the dock" /> | <img src="docs/screenshots/app-installed.png" width="240" alt="Function Keyboard welcome screen after APK install on the cloud phone" /> |
+| Your phones | Live screen in the browser |
+|---|---|
+| <img src="docs/screenshots/your-phones.png" width="300" alt="Your phones dashboard with a stopped cloud phone and 29.6 of 30.0 hours left" /> | <img src="docs/screenshots/live-screen-phone.png" width="300" alt="Live cloud Android screen streaming inside the website on a phone, 14 fps at 106 ms" /> |
+
+| Android home | APK installed and opened |
+|---|---|
+| <img src="docs/screenshots/android-home.png" width="300" alt="Cloud Android home screen with the installed app in the dock" /> | <img src="docs/screenshots/app-installed.png" width="300" alt="Function Keyboard welcome screen after APK install on the cloud phone" /> |
 
 ## Features
 
