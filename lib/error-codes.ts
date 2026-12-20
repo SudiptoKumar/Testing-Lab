@@ -5,6 +5,11 @@
  */
 export const ERROR_CODES = [
   "access_denied", "adb_busy", "adb_failed", "adb_timeout", "adb_unavailable", "authorization_pending", "bad_event",
+  "android_certificate", "android_invalid_apk", "android_test_only", "android_verification_failed",
+  "android_verification_timeout", "apk_archive", "apk_integrity", "apk_java", "apk_manifest", "apk_memory",
+  "apk_metadata", "apk_output_limit", "apk_package", "apk_process_killed", "apk_scheme_missing",
+  "apk_sdk_unknown", "apk_signature_invalid", "apk_signer_changed", "apk_signer_mismatch",
+  "apk_signer_report", "apk_timeout", "apk_tool_error", "apk_unsigned",
   "bad_signature", "busy", "cache_missing", "cancelled", "checksum_mismatch", "connection_unavailable", "denied", "dest_exists",
   "digest_mismatch", "direct_upload_unavailable", "download_failed", "empty_apk", "encoded_download", "expired_token",
   "ffmpeg_failed", "ffmpeg_missing", "forbidden", "github_refused", "grid_page_out_of_range", "image_too_large", "incomplete",

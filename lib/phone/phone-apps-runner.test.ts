@@ -117,6 +117,8 @@ test("Installation only succeeds after Android confirms its version; committed i
       const apps = await createApps({ root: join(directory, "operations"), sdk,
         run: async (command: string, args: string[]) => {
           if (command === "readlink") return "/usr/lib/jvm/java-21-openjdk/bin/java\n";
+          if (args.includes("verify")) return "Verifies\nVerified using v1 scheme (JAR signing): true\nNumber of signers: 1\nSigner #1 certificate SHA-256 digest: " + "a".repeat(64) + "\n";
+          if (args.includes("print")) return "<manifest><application /></manifest>";
           if (args.includes("summary")) return "com.example.fixture 2 1.1\n";
           if (args.includes("min-sdk")) return "23\n";
           return "";
@@ -220,6 +222,8 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
     const apps = await createApps({ root: join(directory, "operations"), sdk,
       run: async (command: string, args: string[]) => {
         if (command === "readlink") return "/usr/lib/jvm/java-21-openjdk/bin/java\n";
+        if (args.includes("verify")) return "Verifies\nVerified using v1 scheme (JAR signing): true\nNumber of signers: 1\nSigner #1 certificate SHA-256 digest: " + "a".repeat(64) + "\n";
+        if (args.includes("print")) return "<manifest><application /></manifest>";
         if (args.includes("summary")) return "com.example.fixture 2 1.1\n";
         if (args.includes("min-sdk")) return "23\n";
         return "";

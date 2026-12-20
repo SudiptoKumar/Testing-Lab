@@ -1,0 +1,66 @@
+/* Keep the lab palette scoped to the three public views. The host owns the two fonts. */
+.lab {
+  --canvas: var(--bg, #fbfbfd);
+  --paper: var(--panel, #fff);
+  --ink: var(--text, #101828);
+  --copy: var(--dim, #475467);
+  --teal: var(--accent, #027a6b);
+  --rule: var(--line, #d0d5dd);
+  --divider: var(--line2, #eaecf0);
+  --tint: var(--panel2, #f2f4f7);
+  --control: var(--control-line, #77879d);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --s16: 64px;
+  --s24: 96px;
+  --small: 0.875rem;
+  --body: 1rem;
+  --lead: 1.125rem;
+  --title: 1.25rem;
+  --subhead: 1.5rem;
+  --compact: 1.875rem;
+  --heading: 2.25rem;
+  --large: 3rem;
+  --hero: 3.75rem;
+  --display: var(--font-display, system-ui), sans-serif;
+  --tracking: -0.045em;
+  --tight: -0.032em;
+  --radius-card: 16px;
+  --radius-action: 999px;
+  --radius-phone: 44px;
+  --bezel: 10px;
+  --ring: 2px;
+  --page: 1200px;
+  --guide: 1080px;
+  --screen: 300px;
+  --gutter: var(--s4);
+  --section: var(--s16);
+  --cols: repeat(12, minmax(0, 1fr));
+  --target: 44px;
+  --card-padding: var(--s4);
+
+  min-block-size: 100svh;
+  background: var(--canvas);
+  color: var(--ink);
+  font:
+    var(--body)/1.5 var(--font-body, system-ui),
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--gutter);
+  overflow-wrap: anywhere;
+  word-spacing: normal;
+}
+
+@media (min-width: 768px) {
+  .lab {
+    --gutter: var(--s6);
+    --card-padding: var(--s6);
+    --section: var(--s24);
+  }
+}

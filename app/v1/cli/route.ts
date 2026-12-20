@@ -22,7 +22,7 @@ function headers(sha256: string, length: number) {
     "Content-Length": String(length),
     "Content-Disposition": 'attachment; filename="emuly.mjs"',
     "Cache-Control": "no-cache",
-    "X-Android Testing Lab-Cli-Sha256": sha256,
+    "X-Emuly-Cli-Sha256": sha256,
     "X-Content-Type-Options": "nosniff",
   };
 }
