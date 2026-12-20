@@ -6,9 +6,10 @@
 
 **Test Android apps. Right here.**
 
-Sign in with GitHub, start a cloud Android phone in your own Codespace,
-install an APK, touch the screen and take screenshots — all inside one
-website, no redirect to another service.
+Three ways to test an Android app: a cloud phone in your own GitHub
+Codespace, Android running in a desktop browser tab, or your real phone
+mirrored on Windows or Linux. The cloud phone is the main way — sign in,
+install an APK, touch the screen and take screenshots inside one website.
 
 [![Live](https://img.shields.io/badge/live-apptestlab.vercel.app-027a6b)](https://apptestlab.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-101828)](LICENSE)
@@ -35,6 +36,26 @@ Real screenshots from the live site and a real cloud phone — not mockups.
 |---|---|
 | <img src="docs/screenshots/android-home.png" width="300" alt="Cloud Android home screen with the installed app in the dock" /> | <img src="docs/screenshots/app-installed.png" width="300" alt="Function Keyboard welcome screen after APK install on the cloud phone" /> |
 
+| In-browser Android | Real phone |
+|---|---|
+| <img src="docs/screenshots/in-browser-phone.png" width="300" alt="In-browser Android guide page with the 440 MB first-download warning" /> | <img src="docs/screenshots/real-phone-phone.png" width="300" alt="Real phone guide page for mirroring with Paneless" /> |
+
+## Three ways to test
+
+- **Cloud Android** — the main way. Sign in with GitHub and run a phone in
+  your own Codespace, streamed and controlled inside this website:
+  https://apptestlab.vercel.app
+- **In-browser Android** — no account. Android runs in a desktop Chrome or
+  Edge tab on your own computer. The first launch downloads about 440 MB
+  and needs 2–3 GB of free RAM, so a weak device may crash the tab; ARM64
+  APKs only, guest internet off, no iPhone or iPad:
+  https://apptestlab.vercel.app/in-browser
+- **Real phone** — mirror your own Android phone on Windows or Linux with
+  Paneless over USB or Wi-Fi debugging. It runs locally on your computer,
+  not in the cloud, and debugging gives that computer full control of the
+  phone, so pair only with a trusted machine:
+  https://apptestlab.vercel.app/real-phone
+
 ## Features
 
 - GitHub sign-in with the `codespace` scope only — no repo access, ever
@@ -42,6 +63,10 @@ Real screenshots from the live site and a real cloud phone — not mockups.
 - Live screen stream with touch, volume, rotate, power and screenshot controls,
   inside the page
 - APK drag-and-drop install, then open the app and screenshot it
+- APK signature verification before install: a valid APK signed with the
+  same key across v1, v2 and v3 signature schemes is accepted; unsigned,
+  altered or signer-mismatched APKs are rejected with a clear reason
+  instead of a vague failure
 - Honest quota display: hours left, estimate-only, nothing dressed up as
   unlimited
 - Idle-stop and keep-awake so a forgotten phone does not burn your hours
@@ -68,6 +93,31 @@ Real screenshots from the live site and a real cloud phone — not mockups.
   faster. It works, but it is not instant — plan for the wait.
 - The stream is a real video feed with touch sent back, so latency depends
   on your connection. Our phone test showed about 14 fps at 106 ms.
+
+## Run it on your own computer (candidate — NOT VERIFIED)
+
+The goal for non-technical users is one copy-paste line per platform:
+open the terminal the site names, paste the single line, press Enter, and
+everything downloads and installs automatically — nothing to download or
+unpack by hand, and the browser opens when it is ready.
+
+- **Windows** — paste one line into PowerShell
+- **macOS** — paste one line into Terminal
+- **Linux** — paste one line into a terminal
+
+That one-click flow is **not live yet**. It is being built and tested as a
+candidate, and this README will only publish the exact lines once each
+platform has been verified end to end. Until then, do not treat any
+copy-paste installer line for this project as official.
+
+What exists today is the candidate in `easy-setup/` (Windows and Linux,
+no macOS yet). It is **NOT VERIFIED** on real hardware: only dry-run and
+script checks have passed. Today it still needs the folder downloaded
+first, which is exactly what the one-click flow will remove. Its honest
+limits, security notes and current commands are in
+[`easy-setup/README.md`](easy-setup/README.md). Your computer must stay
+on while you use it, and the Android guest has no internet and no route
+to your home network.
 
 ## Privacy and safety
 
@@ -142,6 +192,16 @@ for running it on your own machine with Docker instead.
   `ea7273ac44818019eceb76172a4c9e2a66ed847a`. The upstream copyright and
   license notice are kept in `LICENSE`; see also `NOTICE.md`. The Emuly
   name and logo are not ours — this project uses its own name and mark.
+- [Paneless](https://github.com/Stiviemain/paneless) by Stiviemain, used
+  under the MIT License, powers the real-phone mirroring option. It is a
+  separate local app — this website links to its releases and explains the
+  setup; no Paneless code is bundled here.
+- The in-browser option launches a self-hosted
+  [WasmDroid](https://github.com/Aditya1404Sal/wasmdroid) runtime
+  (Android in WebAssembly) on its own origin,
+  https://android-lab-runtime.pages.dev — the WasmDroid page code is MIT,
+  and its kernel and graphics components carry their own licenses
+  (GPL-2.0 parts included), kept with that runtime.
 - Third-party software inside each phone (scrcpy, eSpeak NG, sherpa-onnx
   and others) is listed in `docs/third-party-notices.md`.
 
