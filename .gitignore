@@ -1,8 +1,71 @@
-node_modules/
-dist/
-.ts-build/
-.test-build/
-.vite/
-.env
-.env.local
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# Changelog videos are kept outside Git. Posters are tracked.
+/public/changelog/*.mp4
+
+# local data
+/.data/
+
+# misc
 .DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local tooling
+/.herenow/
+!.env.example
+
+# Private scheduler configuration stays outside the repository.
+/deploy/vm/*.local
+/deploy/vm/endpoint
+/deploy/vm/secret
+__pycache__/
+design/brand/ref/
+design/brand/*.log
+
+# Local Claude settings
+.claude/
+
+# Local verify output (docs/verify-and-ci-plan.md)
+.verify/
+
+.vercel
+.env*
+
+# TalkBack speech APKs that phone/scripts/setup.sh downloads (eSpeak, Piper)
+phone/runner/*.apk

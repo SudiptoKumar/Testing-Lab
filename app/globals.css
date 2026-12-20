@@ -1,0 +1,95 @@
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbfbfd; --panel: #ffffff; --panel2: #f2f4f7;
+  --text: #101828; --dim: #475467; --dim2: #667085;
+  --control-line: #77879d; --line: #d0d5dd; --line2: #eaecf0; --accent: #027a6b;
+  --accent-soft: #e0f2ef; --on-accent: #ffffff;
+  --safe: #26705c; --safe-soft: #e4f2eb; --amber: #805b16;
+  --danger: #a83145; --danger-soft: #fbeef0;
+  --focus: #027a6b; --shadow: #233d6420;
+  --device: #25354c; --device-edge: #52657f; --screen: #027a6b;
+  --screen-disc: #5cc4b5; --screen-disc2: #d3f0ea;
+  --screen-rest: #475467; --screen-ink: #ffffff; --screen-muted: #d3f0ea; --screen-icon: #ffffff30;
+  --radius: 20px; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #172338; --panel: #1d2d45; --panel2: #263952;
+  --text: #e8edf6; --dim: #adbcd1; --dim2: #a5b5cc;
+  --control-line: #8397b3; --line: #455973; --line2: #344860; --accent: #5cc4b5;
+  --accent-soft: #123f39; --on-accent: #06231f; --btn-face: #027a6b;
+  --safe: #93d8bc; --safe-soft: #213f3e; --amber: #efca87;
+  --danger: #ffacb9; --danger-soft: #422b3b;
+  --focus: #5cc4b5; --shadow: #08132250;
+  --device: #101d31; --device-edge: #647a99; --screen: #027a6b;
+  --screen-disc: #5cc4b5; --screen-disc2: #d3f0ea;
+  --screen-rest: #475467; --screen-ink: #ffffff; --screen-muted: #d3f0ea; --screen-icon: #ffffff30;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --bg: #172338; --panel: #1d2d45; --panel2: #263952; --text: #e8edf6;
+    --dim: #adbcd1; --dim2: #a5b5cc; --control-line: #8397b3; --line: #455973; --line2: #344860;
+    --accent: #5cc4b5; --accent-soft: #123f39; --on-accent: #06231f; --btn-face: #027a6b;
+    --safe: #93d8bc; --safe-soft: #213f3e; --amber: #efca87;
+    --danger: #ffacb9; --danger-soft: #422b3b; --focus: #5cc4b5;
+    --shadow: #08132250; --device: #101d31; --device-edge: #647a99;
+  }
+}
+* { box-sizing: border-box; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 16px/1.6 var(--font-body), sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; word-spacing: .035em; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; }
+button, a, select { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+/* Focus rings. All rules here have zero specificity, so a component's own :focus-visible wins.
+   Default: a ring that follows the element's corners. Elements with square corners get soft ones. */
+:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+:where(a, button, summary, [tabindex]):where(:focus-visible) { border-radius: 6px; }
+/* Links inside text: a soft highlight and a thick underline, not a box around the line. */
+:where(p, li, small, figcaption, td, dd) :where(a:focus-visible) {
+  outline: none; border-radius: 4px; text-decoration: underline 2px var(--focus); text-underline-offset: 3px;
+  background: color-mix(in oklab, var(--focus) 18%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 18%, transparent);
+}
+/* Fields: the ring sits close to the border, like a glow on the field itself. */
+:where(input, textarea, select):where(:focus-visible) { outline-offset: 1px; }
+::selection { background: var(--accent); color: var(--on-accent); }
+code, pre { font-family: var(--mono); word-spacing: normal; }
+h1, h2, h3, h4, h5, p { overflow-wrap: break-word; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+:root { --overlay: #101d3170; }
+[data-theme="dark"] { --overlay: #081322b0; }
+.skip-link { position: fixed; top: 12px; left: 12px; z-index: 200; transform: translateY(-200%); background: var(--panel); color: var(--text); padding: 12px 20px; border: 1px solid var(--control-line); border-radius: 8px; }
+.skip-link:focus { transform: translateY(0); }
+
+/* Grid ⇄ list morph (components/phone-collection.tsx). Each phone keeps its size-correct
+   snapshot (no stretching), slides to its new box, and its old and new looks crossfade. */
+::view-transition-group(.phone-morph) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+  overflow: hidden;
+  border-radius: 16px;
+}
+::view-transition-old(.phone-morph),
+::view-transition-new(.phone-morph) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-old(.phone-morph) { animation: 160ms ease-out both phone-fade-out; }
+::view-transition-new(.phone-morph) { animation: 260ms ease-in 120ms both phone-fade-in; }
+@keyframes phone-fade-out { to { opacity: 0; } }
+@keyframes phone-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.phone-morph), ::view-transition-old(.phone-morph), ::view-transition-new(.phone-morph) { animation: none; }
+}

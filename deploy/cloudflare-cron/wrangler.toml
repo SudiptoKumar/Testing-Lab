@@ -1,0 +1,10 @@
+name = "android-testing-lab-cron"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+APP_ORIGIN = "https://apptestlab.vercel.app"
+# CRON_SECRET is a Worker secret, never a var: wrangler secret put CRON_SECRET
