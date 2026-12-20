@@ -9,7 +9,7 @@ import { UserMenu } from "@/components/shell/user-menu";
 export function Brand() {
   return (
     <Link href="/" className={s.brand}>
-      <svg className={s.dot} viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#101828" /><rect x="78" y="38" width="100" height="180" rx="26" fill="none" stroke="#ffffff" strokeWidth="16" /><path d="M104 82 92 62M152 82l12-20" stroke="#027a6b" strokeWidth="10" strokeLinecap="round" /><path d="M96 126v-16a32 32 0 0 1 64 0v16z" fill="#027a6b" /><circle cx="114" cy="105" r="7" fill="#fff" /><circle cx="142" cy="105" r="7" fill="#fff" /><circle cx="128" cy="176" r="8" fill="#027a6b" /></svg>
+      <svg className={s.dot} viewBox="0 0 256 256" aria-hidden="true"><rect x="13" y="13" width="230" height="230" rx="56" fill="#ffffff" stroke="#101828" strokeWidth="10" /><path d="M108 66 92 40M148 66l16-26" stroke="#027a6b" strokeWidth="12" strokeLinecap="round" /><circle cx="90" cy="36" r="10" fill="#027a6b" /><circle cx="166" cy="36" r="10" fill="#027a6b" /><path d="M128 62l70 142h-36l-34-76-34 76H58z" fill="#101828" /><rect x="96" y="164" width="64" height="18" fill="#027a6b" /></svg>
       Android Testing Lab
     </Link>
   );
