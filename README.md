@@ -20,6 +20,10 @@ Android Testing Lab is a free, open workspace for inspecting and running Android
 
 ## Screenshots
 
+|                                              Design 1 — phone                                               |                                               Design 1 — desktop                                                |
+| :---------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/design1-home-phone.png" alt="Android Testing Lab Design 1 on phone" width="300"> | <img src="docs/screenshots/design1-home-desktop.png" alt="Android Testing Lab Design 1 on desktop" width="520"> |
+
 |                                          Android home (live runtime)                                          |                                                App installed and launched                                                |
 | :-----------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/screenshots/android-home.png" alt="Android 17 home screen in the browser runtime" width="420"> | <img src="docs/screenshots/app-installed.png" alt="Function Keyboard installed and launched in the runtime" width="420"> |

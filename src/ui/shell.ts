@@ -18,9 +18,9 @@ export function renderShell(content: string, activePath: string): string {
   return `
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="/" data-nav aria-label="Android Lab home">
-          <span class="brand-mark">${icon('smartphone', 20)}</span>
-          <span class="brand-name">Android Lab</span>
+        <a class="brand" href="/" data-nav aria-label="Android Testing Lab home">
+          <img class="brand-logo" src="/logo.svg" alt="" width="32" height="32" />
+          <span class="brand-name">Android Testing Lab</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">${links}</nav>
         <a class="header-action" href="/lab" data-nav>Open lab ${icon('arrow-right', 16)}</a>
@@ -31,10 +31,10 @@ export function renderShell(content: string, activePath: string): string {
       <div class="container footer-inner">
         <div class="footer-brand">
           <a class="brand brand-small" href="/" data-nav>
-            <span class="brand-mark">${icon('smartphone', 20)}</span>
-            <span class="brand-name">Android Lab</span>
+            <img class="brand-logo" src="/logo.svg" alt="" width="32" height="32" />
+            <span class="brand-name">Android Testing Lab</span>
           </a>
-          <p>Browser-based Android app inspection and testing.</p>
+          <p>Built on open source. Credit kept.</p>
         </div>
         <div class="footer-links">
           <a href="/agent" data-nav>Agent setup</a>
