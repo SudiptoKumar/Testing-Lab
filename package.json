@@ -69,5 +69,8 @@
   "packageManager": "pnpm@12.8.1",
   "bin": {
     "emuly": "bin/emuly.mjs"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
