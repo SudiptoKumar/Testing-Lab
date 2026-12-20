@@ -29,6 +29,75 @@ slow command, send a larger `timeout_s`.
 ## adb_unavailable
 adb on the phone is not ready, often just after boot. Wait `retry_after`, then retry.
 
+## android_certificate
+Android rejected the certificate during installation. Check the release signature and the Android installation result.
+
+## android_invalid_apk
+The phone rejected the package structure. Select a complete APK made for this device.
+
+## android_test_only
+Android refused a test-only build. Use a signed standalone release for this phone.
+
+## android_verification_failed
+Android rejected the install after the lab checks. Review the phone’s verification policy and package installer log.
+
+## android_verification_timeout
+Android timed out checking this install. Refresh the installed apps before you retry.
+
+## apk_archive
+The verifier could not read the ZIP structure. Compare the download size and SHA-256 with the original build.
+
+## apk_integrity
+The signed bytes failed a digest check. Get a clean copy of the original signed build.
+
+## apk_java
+The lab could not run the Java verification tools. Check the installed JDK and its security configuration inside the sandbox.
+
+## apk_manifest
+Android could not read a complete manifest. Check the packaging and make sure the file is a standalone APK.
+
+## apk_memory
+The verifier reported a memory error. Check the lab’s free memory, JVM arguments and process limits.
+
+## apk_metadata
+Both Android metadata readers failed. Confirm the APK type and SDK tools and report the operation ID.
+
+## apk_output_limit
+Tool output exceeded the fixed inspection buffer. Report the operation ID so the lab owner can inspect the tool version.
+
+## apk_package
+Android could not identify a valid package and version code. Check the manifest and packaging.
+
+## apk_process_killed
+The system killed the verifier. Inspect the lab’s resource logs before retrying. This result alone cannot establish why it stopped.
+
+## apk_scheme_missing
+A required signature is missing. Check the signed build for incomplete signing or a stripped scheme.
+
+## apk_sdk_unknown
+Both readers failed to identify a usable minimum Android API level. Review the signed manifest.
+
+## apk_signature_invalid
+Android signing verification failed. Run apksigner verify on the original build and check the error before retrying.
+
+## apk_signer_changed
+The certificate sets differ across verified Android signing schemes. This lab requires matching signers, even for an Android-authorized key rotation.
+
+## apk_signer_mismatch
+Android found inconsistent signing identities or a mismatch between a certificate and its signature key. Get the correctly signed artifact.
+
+## apk_signer_report
+The SDK returned an incomplete signer report. Check the Build Tools version and the verifier output. Installation was blocked.
+
+## apk_timeout
+The lab ran out of time during inspection. Retry on an idle phone and report the operation ID if it happens again.
+
+## apk_tool_error
+An inspection tool stopped with an unrecognized error. Check the tool version, runner step and exit status.
+
+## apk_unsigned
+No usable APK signature was found. Check the original release with apksigner verify and select a signed standalone build.
+
 ## authorization_pending
 Device sign-in: the user has not approved yet. Poll again after `interval` seconds.
 
