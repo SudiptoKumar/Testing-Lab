@@ -14,7 +14,14 @@ export const env = {
     // Self-host runs on one loopback port, so the OAuth-only EMULY_BASE_URL can stay unset.
     // The default must track PORT, or a remapped port makes every origin check fail.
     if (SELF_HOST && !process.env.EMULY_BASE_URL) return `http://localhost:${process.env.PORT ?? DEFAULT_PORT}`;
-    return need("EMULY_BASE_URL").replace(/\/$/, "");
+    // Public URL, not a secret: on Vercel fall back to the production domain so
+    // builds/prerender work before the owner sets EMULY_BASE_URL explicitly.
+    const fallback = process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL
+        ? "https://apptestlab.vercel.app"
+        : undefined;
+    return (process.env.EMULY_BASE_URL || fallback || need("EMULY_BASE_URL")).replace(/\/$/, "");
   },
   get clientId() {
     return need("EMULY_GITHUB_CLIENT_ID");
