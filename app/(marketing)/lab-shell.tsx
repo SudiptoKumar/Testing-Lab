@@ -33,13 +33,13 @@ export function labMetadata(
   };
 }
 
-function LabHeader({ guide }: { guide: boolean }) {
+function LabHeader({ guide, textHeader }: { guide: boolean; textHeader?: boolean }) {
   return (
     <header className={styles.header}>
       <nav aria-label="Main" className={styles.nav}>
         <Brand />
         <div className={styles.controls}>
-          <ThemeToggle />
+          <ThemeToggle textOnly={textHeader} />
           {guide ? (
             <Link prefetch={false} href="/#ways-to-test">
               All options
@@ -86,13 +86,15 @@ function LabFooter({ guide }: { guide: boolean }) {
 export function LabShell({
   children,
   guide = false,
+  textHeader,
 }: {
   children: ReactNode;
   guide?: boolean;
+  textHeader?: boolean;
 }) {
   return (
     <div className={tokens.lab}>
-      <LabHeader guide={guide} />
+      <LabHeader guide={guide} textHeader={textHeader} />
       <main
         id="main-content"
         tabIndex={-1}

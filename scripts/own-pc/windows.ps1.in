@@ -1,0 +1,258 @@
+# Android Testing Lab. Powered by Holtdroid (Apache-2.0). Candidate, NOT VERIFIED.
+param([ValidateSet('start','stop','status','uninstall')][string]$Mode='start')
+& {
+  $ErrorActionPreference = 'Stop'
+  Set-StrictMode -Version 3
+  if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Run 64-bit PowerShell on an Intel or AMD Windows PC.' }
+  $user = [Security.Principal.WindowsIdentity]::GetCurrent()
+  if (([Security.Principal.WindowsPrincipal]$user).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Open a regular PowerShell window. Only the signed installer or Windows Features may ask for administrator approval.' }
+  $base = Join-Path $env:LOCALAPPDATA 'AndroidTestingLab-OwnPC'
+  $url = 'http://127.0.0.1:18808'
+  $vm = 'ATL-Ubuntu'
+  $port = 22973
+  $vb = "$env:ProgramFiles\Oracle\VirtualBox\VBoxManage.exe"
+  $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
+  $keygen = "$env:SystemRoot\System32\OpenSSH\ssh-keygen.exe"
+  $curl = "$env:SystemRoot\System32\curl.exe"
+  $log = "$base\progress.log"
+  $owner = "atl-ownpc-v1-$($user.User.Value)"
+  function Stage([string]$text) {
+    Write-Host $text
+    Add-Content -LiteralPath $log -Value ("$(Get-Date -Format s) $text")
+  }
+  function WriteText($path, $value) {
+    [IO.File]::WriteAllText($path, ($value -replace "`r`n","`n"), [Text.UTF8Encoding]::new($false))
+  }
+  function Fetch($uri,$file,$sum) {
+    if ((Test-Path -LiteralPath $file) -and (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $sum) { return }
+    & $curl -q --proto '=https' --proto-redir '=https' --fail --location --retry 2 --max-time 3600 --progress-bar -o "$file.part" $uri
+    if ($LASTEXITCODE) { throw 'Download interrupted. Check your internet and run the same command again.' }
+    if ((Get-FileHash -LiteralPath "$file.part" -Algorithm SHA256).Hash -ne $sum) { throw 'SHA-256 mismatch. No file will run. Check the release.' }
+    Move-Item -LiteralPath "$file.part" -Destination $file -Force
+  }
+  function OracleSigned($file) {
+    $sig = Get-AuthenticodeSignature -FilePath $file
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(?i)\bOracle\b') { throw 'Oracle signature check failed. No installer or VM tool will run.' }
+  }
+  function VBox {
+    $reply = & $vb @args
+    if ($LASTEXITCODE) { throw "VirtualBox failed during $($args[0]). Check virtualization, available disk and the VM status. Restart Windows if VirtualBox was just installed." }
+    $reply
+  }
+  function OwnedVM {
+    $info = VBox showvminfo $id --machinereadable
+    $path = (($info | Where-Object { $_ -like 'CfgFile=*' }) -replace '^CfgFile="|"$','').Replace('\\','\')
+    if ($info -notcontains "name=`"$vm`"" -or $path -ne "$base\$vm\$vm.vbox") { throw 'VM name or path mismatch. Refusing to change it.' }
+    (($info | Where-Object { $_ -like 'VMState=*' }) -replace '^VMState="|"$','')
+  }
+  function Key($file) {
+    if (!(Test-Path -LiteralPath $file)) {
+      $empty = '""'
+      if ($PSVersionTable.PSVersion -ge [version]'7.3' -and $PSNativeCommandArgumentPassing -ne 'Legacy') { $empty = '' }
+      & $keygen -q -t ed25519 -f $file -C atl -N $empty
+      if ($LASTEXITCODE) { throw 'Windows OpenSSH could not create a local VM key.' }
+    }
+    if (!(Test-Path -LiteralPath "$file.pub")) { throw 'An SSH key was interrupted. Remove this unfinished VM with uninstall and retry.' }
+  }
+  function SeedISO {
+    Key 'guest'
+    Key 'server'
+    $pub = (Get-Content guest.pub -Raw).Trim()
+    $hostPub = (Get-Content server.pub -Raw).Trim()
+    $hostPrivate = ((Get-Content server) | ForEach-Object { "    $_" }) -join "`n"
+    WriteText "$base\known_hosts" "[127.0.0.1]:$port $hostPub`n"
+    New-Item -ItemType Directory -Path seed -Force | Out-Null
+    WriteText "$base\seed\meta-data" "instance-id: atl-$id`nlocal-hostname: atl-ubuntu`n"
+    WriteText "$base\seed\network-config" "version: 2`nethernets:`n  ethernet:`n    match:`n      name: 'e*'`n    dhcp4: true`n"
+    WriteText "$base\seed\user-data" @"
+#cloud-config
+ssh_pwauth: false
+disable_root: true
+ssh_authorized_keys:
+  - $pub
+ssh_keys:
+  ed25519_private: |
+$hostPrivate
+  ed25519_public: $hostPub
+growpart:
+  mode: auto
+  devices: ['/']
+resize_rootfs: true
+"@
+    if (!('ATLSeed' -as [type])) {
+      Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices.ComTypes;
+public static class ATLSeed {
+  public static void Write(object source, string target, long length) {
+    var input = (IStream)source;
+    byte[] buf = new byte[65536];
+    IntPtr count = System.Runtime.InteropServices.Marshal.AllocHGlobal(4);
+    try {
+      using (var file = new FileStream(target,FileMode.Create,FileAccess.Write)) {
+        while (length > 0) {
+          input.Read(buf,(int)Math.Min(length,buf.Length),count);
+          int n = System.Runtime.InteropServices.Marshal.ReadInt32(count);
+          if(n <= 0) throw new EndOfStreamException();
+          file.Write(buf,0,n);
+          length -= n;
+        }
+      }
+    } finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(count); }
+  }
+}
+'@
+    }
+    $image = New-Object -ComObject IMAPI2FS.MsftFileSystemImage
+    $image.FileSystemsToCreate = 3
+    $image.VolumeName = 'CIDATA'
+    $image.Root.AddTree("$base\seed",$false)
+    $result = $image.CreateResultImage()
+    [ATLSeed]::Write($result.ImageStream,"$base\seed.iso",([long]$result.TotalBlocks * $result.BlockSize))
+  }
+  function LocalGate {
+    $statusCode = & $curl -q --noproxy '*' --max-time 3 -s -o NUL -w '%{http_code}' "$url/api/v1/sessions"
+    return ($statusCode -eq '401')
+  }
+  if (!(Test-Path -LiteralPath $base)) {
+    if ($Mode -ne 'start') { Write-Host 'Own PC is not installed.'; return }
+    New-Item -ItemType Directory -Path $base | Out-Null
+    & "$env:SystemRoot\System32\icacls.exe" $base /inheritance:r /grant:r "*$($user.User.Value):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' | Out-Null
+    if ($LASTEXITCODE) { throw 'Could not make the VM folder private.' }
+    WriteText "$base\owner" $owner
+  }
+  if (((Get-Item -LiteralPath $base).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+      ((Get-ChildItem -LiteralPath $base -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })) -or
+      ([IO.File]::ReadAllText("$base\owner") -ne $owner)) { throw 'Unexpected folder or link. No VM changes made.' }
+  $lock = [IO.File]::Open("$base\busy",'OpenOrCreate','ReadWrite','None')
+  $remove = $false
+  Push-Location -LiteralPath $base
+  try {
+    Stage "Own PC | $Mode | NOT VERIFIED | Log: $log"
+    if ($Mode -eq 'start') {
+      Stage '1/6 | Windows needs a Linux VM. Allow several GB of downloads, 15-30 minutes or more and a possible restart.'
+      if ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory -lt 11GB) { throw 'Use a computer with at least 12 GB of RAM.' }
+      if (!(Test-Path disk.vdi) -and [IO.DriveInfo]::new([IO.Path]::GetPathRoot($base)).AvailableFreeSpace -lt 40GB) { throw 'Free at least 40 GiB for Ubuntu.' }
+      $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+      if (!$cpu.VirtualizationFirmwareEnabled -and !(Get-CimInstance Win32_ComputerSystem).HypervisorPresent) { throw 'Hardware virtualization is off. Ask the computer owner to enable it before installing.' }
+      if (!(Test-Path $ssh) -or !(Test-Path $keygen)) {
+        Stage 'Windows will ask permission to add the Microsoft OpenSSH Client feature.'
+        $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $r = Start-Process $ps -Verb RunAs -ArgumentList '-NoProfile -Command "Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0 -ErrorAction Stop"' -Wait -PassThru
+        if ($r.ExitCode -or !(Test-Path $ssh)) { throw 'OpenSSH is unavailable. Restart Windows, then paste the same command again.' }
+      }
+      Stage '2/6 | Checking VirtualBox. Approve only the Oracle installer. This can briefly interrupt networking.'
+      if (!(Test-Path $vb)) {
+        $installer = "$base\VirtualBox.exe"
+        Fetch 'https://download.virtualbox.org/virtualbox/7.2.24/VirtualBox-7.2.24-175303-Win.exe' $installer '689ce8e01977ebbc083ff2b7ba330f827d96e4a2d571738ef7882edf2a454bb5'
+        OracleSigned $installer
+        $r = Start-Process -FilePath $installer -Verb RunAs -ArgumentList '--silent' -Wait -PassThru
+        if ($r.ExitCode -in 3010,1641) { throw 'Restart Windows and paste the same command to continue.' }
+        if ($r.ExitCode -or !(Test-Path $vb)) { throw "VirtualBox did not finish (code $($r.ExitCode)). Check the Windows installer message and rerun after any restart." }
+      }
+    }
+    if ($Mode -eq 'uninstall' -and (Read-Host 'Delete this VM, all Android apps, data and keys? Type REMOVE') -cne 'REMOVE') { throw 'Cancelled.' }
+    if (!(Test-Path vm.id) -and $Mode -ne 'start') {
+      if ($Mode -eq 'uninstall') { $remove = $true }
+      else { Stage 'The VM has not been created yet.' }
+      return
+    }
+    OracleSigned $vb
+    if (!(Test-Path vm.id)) { WriteText "$base\vm.id" ([guid]::NewGuid().ToString()) }
+    $id = ([guid](Get-Content vm.id -Raw)).ToString()
+    $registered = (VBox list vms) -match [regex]::Escape("{$id}")
+    if (!$registered -and $Mode -ne 'start') {
+      if ($Mode -eq 'uninstall' -and !(Test-Path "$vm\$vm.vbox")) { $remove = $true; return }
+      Stage 'The VM is not registered. Paste start again to repair it.'; return
+    }
+    if ($registered) { $state = OwnedVM } else { $state = 'new' }
+    if ($Mode -eq 'status') {
+      Stage "VM: $state. Local password gate detected: $(LocalGate). Android readiness is shown after login."
+      return
+    }
+    if ($Mode -in 'stop','uninstall') {
+      if ($state -eq 'running') {
+        VBox controlvm $id acpipowerbutton
+        for ($j=0;$j -lt 60 -and (OwnedVM) -eq 'running';$j++) { Start-Sleep 2 }
+      }
+      if ((OwnedVM) -ne 'poweroff') { throw 'Shutdown is unconfirmed. Check the VM in VirtualBox before retrying. No forced power off.' }
+      if ($Mode -eq 'uninstall') { VBox unregistervm $id --delete; $remove = $true }
+      else { Stage 'VM stopped. The SSH tunnel closes when Linux shuts down.' }
+      return
+    }
+    Stage '3/6 | Checking Ubuntu and private VM storage.'
+    if ($state -eq 'new') {
+      if (Test-Path "$vm\$vm.vbox") { VBox registervm "$base\$vm\$vm.vbox" }
+      else { VBox createvm --name $vm --uuid $id --basefolder $base --ostype Ubuntu_64 --register }
+      $state = OwnedVM
+    }
+    if (!(Test-Path configured)) {
+      if ($state -ne 'poweroff') { throw 'Use stop before finishing VM configuration.' }
+      if (!(Test-Path disk.vdi)) {
+        Fetch 'https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.vmdk' "$base\ubuntu.vmdk" 'b96aab91c1eb75bb7f3bb74879190a2e22d19bac10623049c86ada6788927cd5'
+        $copy = "$base\disk-$([guid]::NewGuid()).vdi"
+        VBox clonemedium disk "$base\ubuntu.vmdk" $copy --format VDI
+        VBox modifymedium disk $copy --resize 40960
+        VBox modifymedium disk $copy --move "$base\disk.vdi"
+      }
+      if (!(Test-Path seed.ready)) { SeedISO; WriteText "$base\seed.ready" $id }
+      VBox modifyvm $id --memory 8192 --cpus 4 --ioapic on --graphicscontroller vmsvga --nic1 nat --boot1 disk --boot2 none
+      $info = VBox showvminfo $id --machinereadable
+      if (!($info -match 'Forwarding.*atl-ssh,')) { VBox modifyvm $id --natpf1 "atl-ssh,tcp,127.0.0.1,$port,,22" }
+      if (!($info -match 'storagecontrollername.*="SATA"')) { VBox storagectl $id --name SATA --add sata --controller IntelAhci }
+      VBox storageattach $id --storagectl SATA --port 0 --device 0 --type hdd --medium "$base\disk.vdi"
+      VBox storageattach $id --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$base\seed.iso"
+      WriteText "$base\configured" $id
+    }
+    Stage '4/6 | Waiting for Ubuntu. First boot can take several minutes.'
+    if ($state -eq 'poweroff') { VBox startvm $id --type headless }
+    elseif ($state -ne 'running') { throw "VM is $state. Resume it in VirtualBox or check its status." }
+    $opts = @('-F','NUL','-i','guest','-p',"$port",'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','HostKeyAlgorithms=ssh-ed25519','-o','UserKnownHostsFile=known_hosts','-o','ConnectTimeout=4','-o','LogLevel=ERROR')
+    $server = 'ubuntu@127.0.0.1'
+    $ready = $false
+    for ($j=0;$j -lt 100;$j++) {
+      try {
+        & $ssh @opts $server 'test -f /var/lib/cloud/instance/boot-finished' 2>ssh-last.log
+        if (!$LASTEXITCODE) { $ready = $true; break }
+      } catch { WriteText "$base\ssh-last.log" $_.Exception.Message }
+      Start-Sleep 3
+    }
+    if (!$ready) { throw 'Linux did not finish starting. Check ssh-last.log, virtualization and port 22973. Run the same line to retry.' }
+    Stage '5/6 | Running the Linux setup in the VM. Keep PowerShell open.'
+    $linux = @'
+@@LINUX@@
+'@
+    $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($linux -replace "`r`n","`n")+"`n"))
+    $payload | & $ssh @opts $server 'umask 077 && base64 -d > atl.sh && echo "@@LINUX_SHA@@  atl.sh" | sha256sum -c - && bash atl.sh start --guest'
+    if ($LASTEXITCODE) { throw 'Linux setup stopped. Read the message above and rerun to resume.' }
+    Stage '6/6 | Verifying the local connection.'
+    $tunnel = $null
+    if (Test-Path tunnel.pid) {
+      $p = Get-CimInstance Win32_Process -Filter "ProcessId=$([int](Get-Content tunnel.pid -Raw))"
+      if ($p -and $p.ExecutablePath -eq $ssh -and $p.CommandLine -like '*127.0.0.1:18808:127.0.0.1:18808*') { $tunnel = $p }
+    }
+    if (!$tunnel) {
+      $a = $opts + @('-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=2','-N','-L','127.0.0.1:18808:127.0.0.1:18808',$server)
+      $tunnel = Start-Process -FilePath $ssh -WorkingDirectory $base -ArgumentList $a -WindowStyle Hidden -PassThru
+      WriteText "$base\tunnel.pid" "$($tunnel.Id)"
+      Start-Sleep 2
+      if ($tunnel.HasExited) { throw 'Could not reserve port 18808. Close the app using that port and retry.' }
+    }
+    for ($j=0;$j -lt 30 -and !(LocalGate);$j++) { Start-Sleep 1 }
+    if (!(LocalGate)) { throw 'Local login is unavailable. Check port 18808, stop and rerun.' }
+    Stage "Opening $url. Use the password shown above."
+    Start-Process $url
+  } catch {
+    Stage 'Setup stopped. Read the error below. Run the same line to resume.'
+    throw
+  } finally {
+    Pop-Location
+    $lock.Dispose()
+    if ($remove) {
+      if ([IO.File]::ReadAllText("$base\owner") -ne $owner) { throw 'Unexpected owner.' }
+      Remove-Item -LiteralPath $base -Recurse -Force
+      Write-Host 'Lab removed. VirtualBox and Windows features were left installed.'
+    }
+  }
+}

@@ -127,7 +127,7 @@ printf -- '--sdk=%s\n--no-metrics\n' "$SDK_DIR" > "$HOME/.androidrc"
 ph_begin avd
 disposition=already_present
 # A config.ini check avoids a 2 s avdmanager JVM start on every wake.
-if [ ! -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ] && ! avdmanager list avd 2>/dev/null | grep -q "Path:.*${AVD_NAME}.avd"; then
+if [ ! -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ] && ! avdmanager list avd 2>/dev/null | grep "Path:.*${AVD_NAME}.avd" >/dev/null; then
   disposition=installed
   echo no | avdmanager create avd -n "$AVD_NAME" -k "$IMAGE"
   echo "AVD: created $AVD_NAME ($IMAGE)"

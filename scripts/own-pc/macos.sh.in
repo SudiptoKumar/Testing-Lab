@@ -1,0 +1,82 @@
+[[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || fail 'Own PC on Mac requires Apple silicon. Open Terminal without Rosetta or choose Real phone.'
+export LIMA_HOME="$base/lima-home"
+lima="$base/lima/bin/limactl"
+vm=lab-android
+if [[ $mode == uninstall ]]; then confirm; fi
+if [[ $mode == start ]]; then
+  stage='checking Mac resources'
+  say '1/4 | Preparing the Linux VM. Allow several GB of downloads.'
+  [[ $(sysctl -n hw.memsize) -ge 12884901888 ]] || fail 'Use a Mac with at least 12 GiB of memory.'
+  if [[ ! -d $LIMA_HOME/$vm && $(free_kib "$base") -lt 41943040 ]]; then fail 'Free 40 GiB for the Linux VM first.'; fi
+  stage='checking Lima'
+  url=https://github.com/lima-vm/lima/releases/download/v2.3.1/lima-2.3.1-Darwin-arm64.tar.gz
+  expected=79d2b6c357cfd1c4a93ead440d7f545c5b5e159d1c2090c4a2b418cfa4198bc1
+  [[ ! -L lima.tgz ]] || fail 'Unexpected file link.'
+  if [[ ! -f lima.tgz ]] || ! printf '%s  lima.tgz\n' "$expected" | shasum -a 256 -c - >/dev/null; then
+    tmp=$(mktemp ./lima.XXXXXXXX)
+    curl -q --proto '=https' --proto-redir '=https' -fSL --max-time 1200 --retry 2 "$url" -o "$tmp"
+    printf '%s  %s\n' "$expected" "$tmp" | shasum -a 256 -c - || fail 'Lima checksum failed.'
+    mv "$tmp" lima.tgz
+  fi
+  tmp=$(mktemp -d ./unpack.XXXXXXXX)
+  tar -xzf lima.tgz -C "$tmp"
+  [[ -x $tmp/bin/limactl ]] || fail 'The Lima archive layout has changed.'
+  rm -rf ./lima; mv "$tmp" lima
+  cat >ubuntu.yaml <<'VM'
+vmType: vz
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+    digest: "sha256:ea34206e23c020547e9545654f3ac9369bfd6e02b5d29e0686b143a14cbe73a7"
+cpus: 4
+memory: "8GiB"
+disk: "40GiB"
+mounts: []
+containerd:
+  system: false
+  user: false
+portForwards:
+  - guestIP: "127.0.0.1"
+    guestPort: 18808
+    hostIP: "127.0.0.1"
+    hostPort: 18808
+  - guestPortRange: [1, 65535]
+    ignore: true
+VM
+fi
+if [[ ! -d $LIMA_HOME/$vm && $mode != start ]]; then
+  if [[ $mode == uninstall ]]; then erase; fi
+  echo 'No VM created.'; exit 0
+fi
+[[ -x $lima && ! -L $LIMA_HOME/$vm ]] || fail 'Lima is incomplete. Run start again.'
+export PATH="$base/lima/bin:$PATH"
+if [[ $mode == uninstall ]]; then
+  if [[ $("$lima" list "$vm" --format '{{.Status}}') == Running ]]; then "$lima" stop "$vm" || fail 'Close the VM and retry.'; fi
+  "$lima" delete "$vm" --force; erase
+fi
+if [[ $mode == stop ]]; then "$lima" stop "$vm"; say 'The Linux VM is stopped.'; exit 0; fi
+if [[ $mode == status ]]; then
+  "$lima" list "$vm"
+  if [[ $(probe /api/v1/sessions) == 401 ]]; then say 'Local password gate detected.'; else say 'Local service not confirmed.'; fi
+  exit 0
+fi
+stage='starting the Apple silicon Linux VM'
+say '2/4 | Starting Ubuntu in Lima. Keep Terminal open.'
+if [[ ! -d $LIMA_HOME/$vm ]]; then
+  "$lima" start --name="$vm" --yes ./ubuntu.yaml
+else
+  if [[ $("$lima" list "$vm" --format '{{.Status}}') != Running ]]; then "$lima" start --yes "$vm"; fi
+fi
+stage='preparing the guest'
+say '3/4 | Setting up Android tools inside Linux.'
+"$lima" shell --workdir /home/ "$vm" bash -s -- start --guest <<'GUEST'
+@@LINUX@@
+GUEST
+stage='checking the Mac connection'
+for ((i=0;i<30;i++)); do
+  [[ $(probe /api/v1/sessions) != 401 ]] || break
+  sleep 1
+done
+[[ $(probe /api/v1/sessions) == 401 && $(probe /healthz) == 200 ]] || fail 'Could not verify the local VM connection. Close other apps on port 18808 and run start again.'
+say '4/4 | Opening the local tab. Use the password shown above.'
+open_tab

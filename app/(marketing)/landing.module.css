@@ -417,3 +417,21 @@
     gap: var(--s4);
   }
 }
+
+.controls button[data-text-theme] {
+  cursor: pointer;
+  font: inherit;
+  color: var(--teal);
+  border: none;
+  padding: 0 6px;
+  background: transparent;
+}
+.controls button[data-text-theme]:hover { text-decoration: underline; }
+@media (min-width: 900px) {
+  .facts:has(> :nth-child(4)) > .factCard { grid-column: span 6; }
+}
+@media (max-width: 440px) {
+  .nav:has([data-text-theme]) { gap: 8px; }
+  .nav:has([data-text-theme]) > a { font-size: .875rem; line-height: 1.1; }
+  .nav:has([data-text-theme]) .controls { gap: 6px; font-size: .8125rem; }
+}

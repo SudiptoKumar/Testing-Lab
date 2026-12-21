@@ -42,6 +42,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm verify:setup
+      - run: pwsh -NoProfile -File scripts/verify/powershell.ps1
       - run: pnpm test | tee test.log
       - name: 10 slowest tests
         if: always()

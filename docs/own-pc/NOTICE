@@ -1,0 +1,23 @@
+Android Testing Lab, Own PC candidate v1.0.0
+Powered by Holtdroid (Apache-2.0)
+
+This distribution adapts deploy/docker/compose.yaml from the Holtdroid project.
+Upstream contributors retain their rights. Source at the reviewed revision:
+https://github.com/holtdroid/holtdroid/tree/88694683fef28031adf9d0f3fccb438ab999abeb
+Release v1.0.0. See Holtdroid-LICENSE.txt for the full Apache License 2.0.
+There was no top-level NOTICE file in the reviewed upstream archive. This
+file is the Lab's attribution and modification record. Retain any notices
+distributed in the upstream images and any applicable future NOTICE.
+
+Changes by Android Testing Lab, 21 December 2026
+* Use content digests for the API, Docker provider, session and Android image.
+* Limit the web port to IPv4 loopback and require password authentication.
+* Remove background sync, use one Android 15 slot and disable recordings,
+  browser ADB, SSH gateway, scripts, MCP and the WebDriver gateway.
+* Use a separate project, bridge and private volumes. Add host and VM
+  installers, checks, lifecycle controls and an independent guide.
+
+The original project name identifies the upstream software. Its logo and
+name are not the identity of Android Testing Lab. No endorsement is implied.
+This source distribution contains configuration and index metadata, with no
+container layers, system images, or desktop tools redistributed.

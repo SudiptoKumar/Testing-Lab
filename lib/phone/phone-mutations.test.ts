@@ -1374,3 +1374,124 @@ test("the per-phone lease lets only one server instance change a phone, and an e
     await lock!.release();
   } finally { await f.close(); }
 });
+
+// Synthetic provider and migrated SQLite database. Never send GitHub requests.
+function delayedStart(initial = "Starting") {
+  let listed = initial, actual = initial, failStop = false, missing = false, getStatus = 200, getId = 41;
+  const calls: string[] = [];
+  const f = fixture(async (url, init) => {
+    const path = String(url);
+    const cs = space("generated-phone-aaaa", actual);
+    if (path.includes("per_page=")) {
+      calls.push("list");
+      return Response.json({ codespaces: missing ? [] : [space(cs.name, listed)] });
+    }
+    if (path.endsWith("/stop")) {
+      calls.push("stop");
+      assert.equal(init?.method, "POST");
+      return failStop ? Response.json({ message: "busy" }, { status: 503 }) : new Response(null, { status: 202 });
+    }
+    if (path.endsWith("/start")) {
+      calls.push("wake");
+      return Response.json(space(cs.name, "Starting"));
+    }
+    calls.push("get");
+    return Response.json(getStatus === 200 ? { ...cs, id: getId } : { message: "retry later" }, { status: getStatus });
+  });
+  f.add("phone-aaaa");
+  f.database.prepare("UPDATE phones SET codespace_id='41',state='booting',last_started_at='2026-11-07T00:00:00.000Z'").run();
+  return { ...f, calls, sync: () => f.service.sync(1), read: () => f.database.prepare("SELECT * FROM phones").get()!,
+    set(state: string, reported = state) { actual = state; listed = reported; },
+    stopFailure() { failStop = true; }, absent() { missing = true; },
+    reject(status: number) { getStatus = status; }, replace() { getId++; } };
+}
+
+test("15m41s starting: double-check, request stop once, wait for Shutdown and preserve reason", async () => {
+  const f = delayedStart();
+  try {
+    f.advance(941000);
+    await f.sync();
+    assert.deepEqual(f.calls, ["list","get","stop"]);
+    assert.equal(f.read().state, "stopping");
+    assert.equal(f.read().stop_reason, "start_timeout");
+    assert.equal(f.read().last_stopped_at, null);
+    await f.sync();
+    assert.deepEqual(f.calls, ["list","get","stop","list"]);
+    f.set("Shutdown"); await f.sync();
+    assert.equal(f.read().state, "stopped");
+    assert.match(String(f.read().state_detail), /15-minute.*Wake/);
+    assert.equal(f.read().stop_reason, "start_timeout");
+  } finally { await f.close(); }
+});
+
+test("five-minute recheck is durable, timeout ignores stale Starting when detail says Available", async () => {
+  const f = delayedStart("Provisioning");
+  try {
+    f.advance(299999); await f.sync(); assert.deepEqual(f.calls, ["list"]);
+    f.advance(1); await f.sync(); await f.sync();
+    assert.deepEqual(f.calls, ["list","list","get","list"]);
+    assert.equal(f.database.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'start.recheck'").get()?.n, 1);
+    f.advance(600000); f.set("Available", "Starting"); await f.sync();
+    assert.equal(f.calls.includes("stop"), false);
+    assert.match(String(f.read().state_detail), /available/i);
+  } finally { await f.close(); }
+});
+
+test("a stop with a lost response retries only once and never claims shutdown", async () => {
+  const f = delayedStart();
+  try {
+    f.advance(901000); f.stopFailure();
+    await assert.rejects(f.sync(), GitHubError);
+    f.advance(89999); await f.sync();
+    assert.equal(f.calls.filter(x => x === "stop").length, 1);
+    f.advance(1); await assert.rejects(f.sync(), GitHubError);
+    f.advance(180000); await f.sync(); await f.sync();
+    assert.equal(f.calls.filter(x => x === "stop").length, 2);
+    assert.equal(f.read().state, "booting");
+    assert.match(String(f.read().state_detail), /unconfirmed/);
+    assert.equal(f.read().last_stopped_at, null);
+  } finally { await f.close(); }
+});
+
+test("missing list entry, status 429 and mismatched identity cannot delete or stop a starting phone", async () => {
+  const f = delayedStart();
+  try {
+    f.advance(902000); f.absent(); f.reject(429);
+    await assert.rejects(f.sync(), GitHubError);
+    f.reject(200); f.replace(); await f.sync();
+    assert.equal(f.read().state, "booting");
+    assert.match(String(f.read().state_detail), /does not match/);
+    assert.equal(f.calls.includes("stop"), false);
+  } finally { await f.close(); }
+});
+
+test("Shutdown after explicit wake grace reissues Wake once, never creates another phone", async () => {
+  const f = delayedStart("Shutdown");
+  try {
+    f.database.prepare("UPDATE phones SET state_detail = 'GitHub is starting the codespace.'").run();
+    f.advance(121000); await f.sync(); await f.sync();
+    assert.equal(f.calls.filter(x => x === "wake").length, 1);
+    assert.equal(f.database.prepare("SELECT COUNT(*) AS n FROM phones").get()?.n, 1);
+    assert.equal(f.calls.includes("stop"), false);
+  } finally { await f.close(); }
+});
+
+test("Android already booting is outside the provider safety stop", async () => {
+  const f = delayedStart();
+  try {
+    f.database.prepare("UPDATE phones SET android_state='booting'").run();
+    f.advance(961000); await f.sync();
+    assert.equal(f.calls.includes("stop"), false);
+  } finally { await f.close(); }
+});
+
+test("a prolonged ShuttingDown acknowledgement changes to stop unconfirmed without repeating the stop", async () => {
+  const f = delayedStart();
+  try {
+    f.advance(941000); await f.sync();
+    f.set("ShuttingDown"); f.advance(181000); await f.sync();
+    assert.match(String(f.read().state_detail), /unconfirmed/);
+    assert.equal(f.calls.filter(x => x === "stop").length, 1);
+    f.set("Shutdown"); await f.sync(); assert.equal(f.read().state, "stopped");
+  } finally { await f.close(); }
+});

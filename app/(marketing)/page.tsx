@@ -1,3 +1,4 @@
+import { proofRecorded } from "./own-pc/access";
 import Link from "next/link";
 import { preload } from "react-dom";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../../lib/site-content";
@@ -22,10 +23,15 @@ const options = [
   },
   {
     title: "Real phone",
-    detail: "Mirror your own Android phone on Windows or Linux with Paneless.",
+    detail: "Mirror your Android phone on Windows, macOS or Linux with one command.",
     action: "Set up phone mirroring",
     href: "/real-phone",
   },
+  ...(proofRecorded() ? [{
+    title: "Own PC",
+    detail: "Run a private Android session on a computer you manage.",
+    action: "Set up Own PC", href: "/own-pc",
+  }] : []),
 ];
 
 function CloudSteps() {

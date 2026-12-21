@@ -745,3 +745,15 @@
 
 
 .topnav a,.budget .big,.usageMeta,.loginFoot,.loginError,.emptyOr,.cardMenuList button,.collectionTools button{display:inline-flex;align-items:center;gap:8px}.usageMeta{flex-wrap:wrap}.ctl{display:grid;place-items:center}
+
+/* A hidden, unpositioned tooltip must not widen the mobile dashboard. */
+@media (max-width: 680px) {
+  .infoTip:not(:hover,:focus-within,[data-open]) .infoTipBody { display: none; }
+  .infoTip:focus-within .infoTipBody { transform: translateX(var(--tip-shift,0px)); }
+  .topbar .crumb { flex: 1 0 100%; }
+  .topbar .hint { display: none; }
+  .topbar .theme { margin-left: auto; }
+  .topbar { gap: 6px 10px; }
+  .topbar .brand { font-size: 16px; }
+}
+.stage a[href="https://github.com/codespaces"] { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

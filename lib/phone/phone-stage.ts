@@ -6,6 +6,7 @@
  * Pure: no database, no clock.
  */
 
+import { providerDetail, TIMEOUT_UNCONFIRMED } from "./start-policy.ts";
 import { START_PENDING_DETAIL } from "./phone-lifecycle.ts";
 
 /** The stage an agent sees in `boot.stage`. The first five are a start, in order. */
@@ -36,8 +37,8 @@ export function phoneStage(phone: PhoneFacts): PhoneStage {
   switch (phone.state) {
     case "pending": return "codespace_creating";
     // A start writes START_PENDING_DETAIL before GitHub starts the codespace. Only a later detail means setup runs.
-    case "booting": return phone.setup_failed ? "failed"
-      : phone.state_detail && phone.state_detail !== START_PENDING_DETAIL ? "android_setup" : "codespace_starting";
+    case "booting": return phone.state_detail === TIMEOUT_UNCONFIRMED ? "stop_failed" : phone.setup_failed ? "failed"
+      : !providerDetail(phone.state_detail) && phone.state_detail !== START_PENDING_DETAIL ? "android_setup" : "codespace_starting";
     case "running": return runningStage(phone);
     case "stopping": return "stopping";
     case "stopped": return "stopped";

@@ -8,7 +8,7 @@
 
 Three ways to test an Android app: a cloud phone in your own GitHub
 Codespace, Android running in a desktop browser tab, or your real phone
-mirrored on Windows or Linux. The cloud phone is the main way — sign in,
+mirrored on Windows, Linux or macOS. The cloud phone is the main way — sign in,
 install an APK, touch the screen and take screenshots inside one website.
 
 [![Live](https://img.shields.io/badge/live-apptestlab.vercel.app-027a6b)](https://apptestlab.vercel.app)
@@ -24,9 +24,19 @@ install an APK, touch the screen and take screenshots inside one website.
 
 </div>
 
-## Screenshots
+## Candidate handoff · 21 December 2026
 
-Real screenshots from the live site and a real cloud phone — not mockups.
+**Own PC and the new installers are NOT VERIFIED on hardware.** Cloud stays first.
+The new [release report](LAB-RELEASE.md) contains the access gate, complete
+commands for the extracted package, fork judgment, pinned downloads, deployment
+sequence, proof requirements and known limits. See [the start investigation](CLOUD-START.md)
+for the 15m41s report and scheduler recovery. The delivery ZIP contains current
+rendered screenshots and test output in `evidence/`. No production changes were made.
+
+## Historical screenshots
+
+The existing README images are from an earlier release. They do not establish
+that this candidate has run on a phone, VM or Codespace.
 
 | Your phones | Live screen in the browser |
 |---|---|
@@ -50,11 +60,10 @@ Real screenshots from the live site and a real cloud phone — not mockups.
   and needs 2–3 GB of free RAM, so a weak device may crash the tab; ARM64
   APKs only, guest internet off, no iPhone or iPad:
   https://apptestlab.vercel.app/in-browser
-- **Real phone** — mirror your own Android phone on Windows or Linux with
-  Paneless over USB or Wi-Fi debugging. It runs locally on your computer,
-  not in the cloud, and debugging gives that computer full control of the
-  phone, so pair only with a trusted machine:
-  https://apptestlab.vercel.app/real-phone
+- **Real phone** — use USB or private Wi-Fi with Paneless on Windows or Linux.
+  Mac uses a separate scrcpy viewer. Debugging gives this computer control of your
+  phone. Use only your own trusted machine. The updated page and commands require
+  deployment together.
 
 ## Features
 
@@ -71,8 +80,7 @@ Real screenshots from the live site and a real cloud phone — not mockups.
   unlimited
 - Idle-stop and keep-awake so a forgotten phone does not burn your hours
 - Agent access through an API and CLI for automated testing
-- Own-PC easy-setup in the repo (`easy-setup/`) for hosting on your own
-  machine instead of the cloud
+- Private Own PC preview, subject to the CachyOS acceptance checklist
 
 ## How it works
 
@@ -87,37 +95,18 @@ Real screenshots from the live site and a real cloud phone — not mockups.
   countdown is honest but approximate.
 - One GitHub account per person. No pooling, no resale of access — your
   account, your hours.
-- First start can be slow. In our live test the first phone took about
-  **12 minutes** to come up (Codespace queue plus Android boot; Android
-  itself was ready in about 95 seconds once running). Later starts are
-  faster. It works, but it is not instant — plan for the wait.
-- The stream is a real video feed with touch sent back, so latency depends
-  on your connection. Our phone test showed about 14 fps at 106 ms.
+- A long wait for a machine now triggers a fresh check and a bounded stop
+  attempt. The status differentiates provider progress, Android setup and boot.
+  Actual speed and charges depend on the provider and the account.
 
-## Run it on your own computer (candidate — NOT VERIFIED)
+## Own PC · NOT VERIFIED
 
-The goal for non-technical users is one copy-paste line per platform:
-open the terminal the site names, paste the single line, press Enter, and
-everything downloads and installs automatically — nothing to download or
-unpack by hand, and the browser opens when it is ready.
-
-- **Windows** — paste one line into PowerShell
-- **macOS** — paste one line into Terminal
-- **Linux** — paste one line into a terminal
-
-That one-click flow is **not live yet**. It is being built and tested as a
-candidate, and this README will only publish the exact lines once each
-platform has been verified end to end. Until then, do not treat any
-copy-paste installer line for this project as official.
-
-What exists today is the candidate in `easy-setup/` (Windows and Linux,
-no macOS yet). It is **NOT VERIFIED** on real hardware: only dry-run and
-script checks have passed. Today it still needs the folder downloaded
-first, which is exactly what the one-click flow will remove. Its honest
-limits, security notes and current commands are in
-[`easy-setup/README.md`](easy-setup/README.md). Your computer must stay
-on while you use it, and the Android guest has no internet and no route
-to your home network.
+Powered by Holtdroid (Apache-2.0). The fourth public option stays off until the
+owner accepts the CachyOS proof. Use the [local commands](easy-setup/README.md)
+only on an isolated test machine. Linux needs binder and binderfs. Apple silicon
+uses Lima. Windows uses a multi-GB VirtualBox Linux VM and may need a restart.
+The portal binds to loopback with password authentication. No public ADB
+or portal forwarding is configured. Guests may use the network.
 
 ## Privacy and safety
 
@@ -181,7 +170,9 @@ for running it on your own machine with Docker instead.
   migrations
 - `phone/` — runner that runs inside each codespace (adb, scrcpy video)
 - `deploy/` — Cloudflare cron Worker, Docker self-host and scheduler VM
-- `easy-setup/` — one-command own-PC setup (Windows and Linux)
+- `easy-setup/` — ZIP launchers for Linux, Apple silicon and Windows
+- `public/own-pc/` and `public/self-phone/` — versioned installers
+- `scripts/own-pc/` and `scripts/self-phone/` — release tooling and tests
 - `docs/` — guides, plans and screenshots
 - `assets/` — logo
 
@@ -194,8 +185,8 @@ for running it on your own machine with Docker instead.
   name and logo are not ours — this project uses its own name and mark.
 - [Paneless](https://github.com/Stiviemain/paneless) by Stiviemain, used
   under the MIT License, powers the real-phone mirroring option. It is a
-  separate local app — this website links to its releases and explains the
-  setup; no Paneless code is bundled here.
+  separately downloaded local app. See [the notices](NOTICE.md).
+- Powered by Holtdroid (Apache-2.0). See [the change record](docs/own-pc/NOTICE).
 - The in-browser option launches a self-hosted
   [WasmDroid](https://github.com/Aditya1404Sal/wasmdroid) runtime
   (Android in WebAssembly) on its own origin,

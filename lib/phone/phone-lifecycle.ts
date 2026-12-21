@@ -1,3 +1,4 @@
+import { CHECK_START_MS, PROVIDER_RETRY, START_OBSERVED, WAKE_RETRY } from "./start-policy.ts";
 import { retentionExpiry } from "../data/retention.ts";
 
 /** Snapshot needed to reconcile provider state; contains no persistence handles. */
@@ -76,20 +77,23 @@ export function decidePhoneTransition({ previous, codespace, androidState, setup
   const stillStopping = previous.state === "stopping" && (mapped === "stopping"
     || (mapped === "booting" && stopRequestedAt !== null && now - stopRequestedAt < STOP_GRACE_MS));
   // GitHub answers a start before it leaves Shutdown. Keep showing the start until it moves.
-  const startPending = previous.state === "booting" && mapped === "stopped" && previous.state_detail === START_PENDING_DETAIL
+  const startPending = previous.state === "booting" && mapped === "stopped" && (previous.state_detail === START_PENDING_DETAIL || previous.state_detail === WAKE_RETRY)
     && previous.last_started_at !== null
-    && now - Date.parse(previous.last_started_at) < START_GRACE_MS;
+    && now - Date.parse(previous.last_started_at) < START_GRACE_MS * (previous.state_detail === WAKE_RETRY ? 2 : 1);
   const state = codespace.state === "Available" && previous.state === "running" && !needsSetup ? "running"
     : stillStopping ? "stopping" : startPending ? "booting" : mapped;
-  const started = ["Available", "Starting"].includes(codespace.state);
+  const started = mapped === "booting";
   const lastStarted = started && ["stopped", "error"].includes(previous.state) ? new Date(now).toISOString() : previous.last_started_at;
   const lastStopped = state === "stopped" && previous.state !== "stopped" ? new Date(now).toISOString() : previous.last_stopped_at;
   const retention = state === "stopped" ? retentionExpiry({ ...previous, last_stopped_at: lastStopped,
     retention_at: codespace.retention_expires_at ?? (previous.state === "stopped" ? previous.retention_at : null) }) : null;
-  const detail = startPending ? START_PENDING_DETAIL : state === "running" ? null : codespace.state === "Available"
+  const detail = startPending ? previous.state_detail ?? START_PENDING_DETAIL : state === "running" ? null : codespace.state === "Available"
     ? (setupFailure ?? (setupAvailable ? "Installing Android and starting the runner. The first setup takes several minutes."
       : "Codespace available. Phone setup is not connected yet."))
     : codespace.state === "Unavailable" ? "GitHub reports the codespace as Unavailable. This is usually short. If it stays for 5 minutes, choose Stop, then Start."
+    : state === "booting" && Object.hasOwn(START_OBSERVED, codespace.state)
+      ? (previous.state === "booting" && now - Date.parse(previous.last_started_at ?? "") >= CHECK_START_MS
+        ? PROVIDER_RETRY : START_OBSERVED[codespace.state])
     : state === "error" ? `GitHub reports ${codespace.state}. Check the codespace on GitHub.` : null;
   return { state, detail, lastStarted, lastStopped, retention };
 }

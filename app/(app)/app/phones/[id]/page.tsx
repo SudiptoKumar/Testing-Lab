@@ -4,6 +4,8 @@ import { shortMessage } from "../../../../../lib/shared/short-message";
 import { PHONE_TABS } from "../../../../../lib/shared/keyboard";
 import { idleLabel } from "../../../../../lib/shared/idle";
 import { machineRows } from "../../../../../lib/shared/machine-specs";
+import { schedulerHealth } from "@/lib/phone/scheduler-health";
+import { phoneStage } from "@/lib/phone/phone-stage";
 import { phoneStatus } from "../../../../../lib/phone/phone-status";
 import Loading from "./loading";
 import { Suspense } from "react";
@@ -11,6 +13,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "../../../../../lib/auth/auth";
 import { findPhone, listPhones, phoneEvents, type Phone } from "../../../../../lib/phone/phones";
 import { KeyboardTools } from "@/components/shell/keyboard-tools";
+import { needsStartRefresh, START_IDENTITY_CHANGED } from "@/lib/phone/start-policy";
 import { lastSyncError, syncPhoneStateLater } from "../../../../../lib/phone/phone-control";
 import { SyncNotice } from "@/components/shell/sync-notice";
 import { PhoneMutation, PhoneRefresh, RetryBoot } from "@/components/phone/phone-mutations";
@@ -94,6 +97,9 @@ async function StoredPhone({ phone, user, search }: {
   const machine = machineRows(phone.machine, phone.cores);
   const hostRows = storage ? machine.map(([k, v]): [string, string] => k === "Disk" ? [k, `${storage.freeGb} GB free of ${storage.totalGb} GB`] : [k, v]) : machine;
   const status = phoneStatus(phone);
+  const stage = phoneStage(phone);
+  const background = needsStartRefresh(phone)
+    ? schedulerHealth(asyncDb(), "reconcile").catch(() => null) : undefined;
   const androidBooting = phone.state === "running" && phone.android_state === "booting";
   const inProgress = Boolean(phone.keeping) || ["pending", "booting", "stopping"].includes(phone.state);
   // Start reads together. Only the saved quality should hold up a ready screen.
@@ -116,7 +122,7 @@ async function StoredPhone({ phone, user, search }: {
       {/* Always open: the stream carries agent actions. A sync error only turns the page refresh off. */}
       <Suspense fallback={null}>
         {Promise.all([phones, sync]).then(([items, syncError]) =>
-          <PhoneRefresh phoneId={phone.id} version={items ? viewVersion(items, syncError) : UNKNOWN_VERSION} active={(items ?? [phone]).some(item => ACTIVE_STATES.has(item.state))} refresh={!syncError || syncError.kind === "other"} />)}
+          <PhoneRefresh starting={needsStartRefresh(phone)} phoneId={phone.id} version={items ? viewVersion(items, syncError) : UNKNOWN_VERSION} active={(items ?? [phone]).some(item => ACTIVE_STATES.has(item.state))} refresh={!syncError || syncError.kind === "other"} />)}
       </Suspense>
       <h1 className={s.srOnly}>Phone details</h1>
       <Suspense fallback={null}>
@@ -126,9 +132,13 @@ async function StoredPhone({ phone, user, search }: {
         {savedQuality?.then(quality =>
           <PhoneScreen key={phone.id} id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={quality} elements={elements} />)}
         {!screenReady && <div className={s.sleepPhone} data-kind={status.kind} data-step={phone.keeping ? "keeping" : phone.state === "running" ? `android-${phone.android_state}` : phone.state} aria-hidden><i />{status.kind === "stopped" && <><span>z</span><span>z</span></>}</div>}
-                {!screenReady && <h2>{status.title}</h2>}
-        {(androidBooting || inProgress) && history.then(events => {
-          const stepStarted = androidBooting ? phone.android_started_at : events?.[0]?.at ?? null;
+        {!screenReady && <h2 aria-live="polite">{status.title}</h2>}
+        {stage === "codespace_creating" && <p>Step 1 of 4 · Creating the phone</p>}
+        {stage === "codespace_starting" && status.kind !== "needsyou" && <p>Step 2 of 4 · Waiting for a machine. Startup limit applies at 15 minutes.</p>}
+        {stage === "android_setup" && <p>Step 3 of 4 · Preparing Android</p>}
+        {androidBooting && <p>Step 4 of 4 · Waiting for Android to boot</p>}
+        {status.kind !== "needsyou" && (androidBooting || inProgress) && history.then(events => {
+          const stepStarted = androidBooting ? phone.android_started_at : phone.state === "booting" ? phone.last_started_at ?? phone.created_at : events?.[0]?.at ?? phone.created_at;
           // When the person (or an agent) clicked Create or Wake: the newest such event.
           const runStarted = events?.find(e => /^(create|start) requested\b/.test(e.parts.map(p => p.value).join("")))?.at ?? null;
           return <AndroidElapsed key={stepStarted ?? "none"} started={stepStarted} total={runStarted} />;
@@ -137,12 +147,16 @@ async function StoredPhone({ phone, user, search }: {
         {(phone.state !== "running" || Boolean(phone.keeping)) && <>
         <p>{phone.state === "error" ? shortMessage(status.description) : status.description}</p>
         </>}
+        <Suspense fallback={null}>{background?.then(run => (!run || run.late || !run.ok || !run.finished_at || Date.now() - run.finished_at > 300_000) &&
+          <p role="alert">Background checks are delayed. Keep this page open for retries. If the status stays unclear, <a href="https://github.com/codespaces" rel="noreferrer" target="_blank">check usage and stop on GitHub</a>.</p>)}</Suspense>
         <Suspense fallback={null}>{sync.then(error => error && <SyncNotice error={error} />)}</Suspense>
         {/* The one action that fits the state, next to the state it fixes. */}
         <div className={screenReady ? s.liveStageFooter : s.stageActions}>
         {phone.state === "running" && phone.android_state === "failed" && <RetryBoot id={phone.id} />}
         {screenReady && <Pill kind={status.kind}>{status.label}</Pill>}
-        {phone.codespace_name.startsWith("pending:")
+        {phone.state_detail === START_IDENTITY_CHANGED
+          ? <a href="https://github.com/codespaces" target="_blank" rel="noreferrer">Review on GitHub</a>
+          : phone.codespace_name.startsWith("pending:")
           ? phone.state === "error" && <Link className={`${s.btn} ${s.btnTiny} ${s.btnGhost}`} href={`/app/phones/${encodeURIComponent(phone.id)}?tab=danger`}>Delete this phone</Link>
           : <PhoneMutation id={phone.id} state={phone.keeping ? "keeping" : phone.android_state === "stopping" ? "stopping" : phone.state} prominent={phone.state === "stopped"} />}
         </div>

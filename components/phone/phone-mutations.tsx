@@ -173,8 +173,17 @@ const INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchst
     the same key, so the client renders again only on a real change, never on a reconnect.
     With `phoneId` the stream also carries that phone's agent actions (`emuly:actions`) and new Log rows
     (`emuly:log`). `refresh={false}` keeps the stream for those but never renders the page again. */
-export function PhoneRefresh({ phoneId, version, active = true, refresh: refreshPage = true }: { phoneId?: string; version?: number; active?: boolean; refresh?: boolean } = {}) {
+export function PhoneRefresh({ phoneId, version, active = true, refresh: refreshPage = true, starting = false }: { starting?: boolean; phoneId?: string; version?: number; active?: boolean; refresh?: boolean } = {}) {
   const router = useRouter();
+  // A healthy event stream reads stored rows. It cannot advance a stalled start by itself.
+  // Visible waiting pages trigger the existing cross-instance sync gate, even without cron.
+  useEffect(() => {
+    if (!starting) return;
+    const check = () => { if (!document.hidden) router.refresh(); };
+    const timer = setInterval(check, 20_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [starting, router]);
   // A ref, so a new render updates it without reopening the stream. True: a phone changes on its own.
   const activeRef = useRef(active);
   useEffect(() => { activeRef.current = active; }, [active]);
