@@ -1,0 +1,131 @@
+.layout {
+  display: grid;
+  grid-template-areas: "intro" "steps" "more";
+  gap: 24px;
+  padding: 22px 0 48px;
+  margin-inline: auto;
+  max-width: 640px;
+}
+.layout > * { min-width: 0; }
+.layout :is(h1,h2,h3,p,ol) { margin: 0; }
+.layout p { color: var(--copy); }
+.layout b, .layout strong { font-weight: 650; color: var(--ink); }
+.layout button, .layout summary {
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: none;
+  background: transparent;
+  min-height: var(--target);
+  font-weight: 600;
+  font-size: var(--small);
+}
+.layout summary { display: flex; align-items: center; list-style: none; }
+.layout summary::-webkit-details-marker { display: none; }
+.intro { grid-area: intro; }
+.intro h1 { font: 550 clamp(2rem,6vw,3.4rem)/1.12 var(--display); letter-spacing: var(--tracking); }
+.intro > p { margin-top: 12px; max-width: 44ch; text-wrap: pretty; }
+.tabs, .switch { display: grid; background: var(--tint); border-radius: 14px; padding: 4px; }
+.tabs { grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 22px; }
+.switch { grid-template-columns: 1fr 1fr; }
+.switch button { min-width: 64px; }
+.tabs button, .switch button { border: 1px solid transparent; border-radius: 11px; color: var(--copy); }
+.layout button:is([aria-selected=true],[aria-pressed=true]) {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--rule);
+  box-shadow: 0 2px 3px color-mix(in srgb, var(--ink) 6%,transparent);
+}
+.intro p.hardware { font-size: var(--small); margin-top: 8px; }
+.warning { margin-top: 22px; border-left: 3px solid var(--teal); padding-left: 14px; }
+.warning p { margin-top: 4px; }
+.intro .mac, .warning, .layout li p { font-size: .9375rem; }
+.steps {
+  grid-area: steps;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  align-self: start;
+}
+.stepHead { display: flex; justify-content: space-between; gap: 6px; align-items: center; flex-wrap: wrap; }
+.stepHead h2 { font: 550 1.125rem/1.24 var(--display); letter-spacing: var(--tight); }
+.steps ol { list-style: none; padding: 0; counter-reset: step; }
+.steps li { position: relative; padding: 19px 0 19px 30px; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 18px; color: var(--teal); font-weight: 700; }
+.steps li + li { border-top: 1px solid var(--divider); }
+.steps li:last-child { padding-bottom: 4px; }
+.steps h3 { font-size: 1rem; line-height: 1.4; font-weight: 650; letter-spacing: -.018em; }
+.steps p { margin-top: 6px; text-wrap: pretty; }
+.copyRow { display: flex; gap: 4px 20px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.layout :is(.primary, .secondary) { padding: 0 22px; min-height: 48px; border-radius: var(--radius-action); }
+.layout .primary { font-size: 1rem; color: var(--canvas); background: var(--ink); }
+.layout .secondary { border: 1px solid var(--control); }
+.layout .inspect, .layout .preview summary, .more a { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
+.feedback { display: block; font-size: var(--small); color: var(--teal); }
+.feedback:not(:empty) { margin-top: 10px; }
+.layout .preview:not([open]) { display: none; }
+.command:has(.preview[open]) .inspect { display: none; }
+.preview textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--tint);
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.more { grid-area: more; }
+.help > details { border-top: 1px solid var(--rule); }
+.help > details:last-child { border-bottom: 1px solid var(--rule); }
+.help > details[open] { padding-bottom: 16px; }
+.help > details > summary { justify-content: space-between; gap: 12px; min-height: 54px; font-size: .9375rem; }
+.help > details > summary::after { content: "Show"; font-size: var(--small); font-weight: 500; color: var(--teal); }
+.help > details[open] > summary::after { content: "Hide"; }
+.help p, .help a { font-size: var(--small); margin: 0 0 8px; }
+.help a { display: inline-flex; align-items: center; min-height: var(--target); }
+.help code { overflow-wrap: anywhere; font-size: .8rem; }
+.credit, .credit a { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--small); }
+.credit { margin-top: 12px; color: var(--copy); }
+.credit a { font-weight: 600; min-height: 44px; color: var(--ink); }
+@media (hover:hover) {
+  .layout .primary:hover { background: var(--teal); color: var(--on-accent); }
+  .layout :is(.inspect,a):hover { text-decoration-thickness: 2px; }
+  .layout summary:hover, .tabs button:hover, .switch button:hover { color: var(--teal); }
+}
+@media (max-width: 480px) {
+  .copyRow { gap: 0; justify-content: center; }
+  .layout :is(.primary,.secondary) { width: 100%; }
+  .steps li { padding-left: 22px; }
+}
+@media (min-width: 560px) {
+  .steps { padding: 26px 32px; }
+  .intro > p:not(.hardware,.mac) { font-size: var(--lead); }
+  .stepHead h2 { font-size: var(--subhead); }
+  .tabs button { font-size: var(--body); }
+  .switch button { min-width: 78px; }
+  .layout li p, .warning { font-size: var(--body); }
+  .layout h3 { font-size: 1.0625rem; }
+}
+@media (min-width: 940px) {
+  .layout {
+    max-width: var(--guide);
+    grid-template-areas: "intro steps" "more steps";
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    gap: 32px clamp(48px,6vw,96px);
+    padding-block: 42px var(--section);
+  }
+  .intro { padding-top: 8px; }
+  .intro > p { margin-top: 18px; }
+  .tabs, .warning { margin-top: 32px; }
+  .steps li { padding-block: 22px; }
+  .steps li::before { top: 22px; }
+}
+.candidate { color: var(--teal); letter-spacing: .035em; font-size: .8125rem; font-weight: 650; margin-bottom: 9px; }
+.manage + .manage { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider); }
+.layout :where(a, summary, textarea, button):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }

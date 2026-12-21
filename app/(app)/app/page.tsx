@@ -6,6 +6,7 @@ import { EmptyPhones } from "@/components/phone/empty-phones";
 import s from "../../../components/console.module.css";
 import { PhoneCollection } from "@/components/phone/phone-collection";
 import { QuotaStrip } from "@/components/shell/quota-strip";
+import { needsStartRefresh } from "@/lib/phone/start-policy";
 import { NewPhone, PhoneRefresh, StopAll } from "@/components/phone/phone-mutations";
 import { lastSyncError, syncPhoneStateLater } from "../../../lib/phone/phone-control";
 import { SyncNotice } from "@/components/shell/sync-notice";
@@ -73,7 +74,7 @@ async function Dashboard({ clock = Date.now, searchParams }: { clock?: () => num
       {cards.some(phone => phone.retention?.warning) && <p role="status" className={s.hoursBanner}>
         GitHub deletes some stopped phones in less than 2 days. Choose Keep it to reset their countdown.
       </p>}
-      {(!syncError || syncError.kind === "other") && <PhoneRefresh version={viewVersion(phones, syncError)} active={phones.some(phone => ACTIVE_STATES.has(phone.state))} />}
+      {(!syncError || syncError.kind === "other" || phones.some(needsStartRefresh)) && <PhoneRefresh starting={phones.some(needsStartRefresh)} version={viewVersion(phones, syncError)} active={phones.some(phone => ACTIVE_STATES.has(phone.state))} />}
       <KeyboardTools phones={phones.map(phone => ({ id: phone.id, name: phone.name }))} />
       <QuotaStrip usage={usage} defaultCores={defaultCores} />
 

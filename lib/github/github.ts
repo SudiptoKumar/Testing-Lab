@@ -74,6 +74,7 @@ function retryDelay(headers: Headers) {
 }
 
 export type Codespace = {
+  prebuild?: boolean;
   id: number;
   name: string;
   display_name?: string;

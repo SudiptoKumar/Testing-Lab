@@ -237,7 +237,7 @@ ph_end
 # remount and reboot, and `su 0 mount -o remount,rw` fails under verity), so boot does it here.
 if [ "$EMULY_WRITABLE_SYSTEM" = "1" ]; then
   out=$(timeout 120 adb -s "emulator-$PORT" shell su 0 remount 2>&1 || true)
-  if printf '%s' "$out" | grep -qi "reboot"; then
+  if grep -qi "reboot" <<<"$out"; then
     echo "system: verity off, rebooting once"
     adb -s "emulator-$PORT" shell su 0 reboot >/dev/null 2>&1 || true
     # Wait for the old boot to end, then for the new one.
@@ -251,7 +251,7 @@ if [ "$EMULY_WRITABLE_SYSTEM" = "1" ]; then
     [ "$booted" = 1 ] || { echo "TIMEOUT: no boot in 10 min after the remount reboot."; exit 1; }
     out=$(timeout 120 adb -s "emulator-$PORT" shell su 0 remount 2>&1 || true)
   fi
-  if printf '%s' "$out" | grep -q "Remount succeeded"; then echo "system: /system is writable"
+  if grep -q "Remount succeeded" <<<"$out"; then echo "system: /system is writable"
   else echo "system: remount failed: $(printf '%s' "$out" | tail -1)"; fi
 fi
 

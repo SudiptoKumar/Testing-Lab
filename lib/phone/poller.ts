@@ -166,7 +166,7 @@ export function createStatePoller({ database, sync, autoStop, autoKeep, deliver,
     running = true;
     try {
       const users = (await database.execute({ sql: `SELECT DISTINCT p.user_id FROM phones p JOIN users u ON u.id = p.user_id
-        WHERE u.blocked = 0 AND p.state != 'deleted' AND p.codespace_name NOT LIKE 'pending:%'`, args: [] })).rows;
+        WHERE u.blocked = 0 AND p.state != 'deleted' AND (p.codespace_name NOT LIKE 'pending:%' OR EXISTS (SELECT 1 FROM phone_creations c WHERE c.phone_id=p.id AND c.outcome='unconfirmed'))`, args: [] })).rows;
       for (const user of users) {
         const id = Number(user.user_id);
         if (await backoffLeft(id)) continue;

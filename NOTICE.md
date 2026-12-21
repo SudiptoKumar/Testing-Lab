@@ -17,3 +17,20 @@ phone setup; the Play Store image has extra terms.
 
 Internal `EMULY_*` environment names, the `emuly` CLI name and codespace paths
 stay unchanged in phase 1 to avoid regression. They are not user-facing brand.
+
+## Own PC and Real phone
+
+Powered by Holtdroid (Apache-2.0). The modified Compose recipe is credited in
+[the integration notice](docs/own-pc/NOTICE) with the full [Apache license](docs/own-pc/Holtdroid-LICENSE.txt).
+Keep both with redistributions. The lab uses its own brand.
+
+Paneless by Stiviemain is used under the [MIT License](docs/self-phone/Paneless-LICENSE.txt).
+Keep the copyright, permission statement and [third-party notices](docs/self-phone/Paneless-THIRD-PARTY-NOTICES.md).
+The macOS viewer uses Genymobile [scrcpy](https://github.com/Genymobile/scrcpy)
+under [Apache 2.0](docs/self-phone/scrcpy-LICENSE.txt). These projects retain
+their own names. No project endorses this integration.
+
+Installers fetch external distributions separately. Node.js, Android tools, scrcpy
+dependencies, Lima, Ubuntu, VirtualBox, Docker and image contents have their
+own terms and notices. Upstream source links and release policy are in
+[LAB-RELEASE.md](LAB-RELEASE.md).

@@ -1,3 +1,5 @@
+import { START_PENDING_DETAIL } from "./phone-lifecycle.ts";
+import { START_IDENTITY_CHANGED, providerDetail, TIMEOUT_STOPPING, TIMEOUT_STOPPED, TIMEOUT_UNCONFIRMED } from "./start-policy.ts";
 import type { PillKind } from "@/components/ui/pill";
 
 type StatusPhone = {
@@ -12,6 +14,14 @@ type StatusPhone = {
 export function phoneStatus(phone: StatusPhone): { kind: PillKind; label: string; title: string; description: string } {
   if (phone.keeping) return { kind: "booting", label: "keeping", title: "Keeping this phone",
     description: "Renewing storage retention. The phone will stop again when this finishes." };
+  if (phone.state_detail === START_IDENTITY_CHANGED)
+    return { kind: "needsyou", label: "check phone", title: "Check the codespace", description: START_IDENTITY_CHANGED };
+  if (phone.state === "stopping" && phone.state_detail === TIMEOUT_STOPPING)
+    return { kind: "stopping", label: "timed out", title: "Startup timed out", description: TIMEOUT_STOPPING };
+  if (phone.state === "stopped" && phone.state_detail === TIMEOUT_STOPPED)
+    return { kind: "stopped", label: "timed out", title: "Startup timed out", description: TIMEOUT_STOPPED };
+  if (phone.state === "booting" && phone.state_detail === TIMEOUT_UNCONFIRMED)
+    return { kind: "needsyou", label: "check stop", title: "Stop unconfirmed", description: TIMEOUT_UNCONFIRMED };
   switch (phone.state) {
     case "stopping": return { kind: "stopping", label: "stopping", title: "Stopping the codespace",
       description: "Waiting for GitHub to finish stopping this phone." };
@@ -24,10 +34,10 @@ export function phoneStatus(phone: StatusPhone): { kind: PillKind; label: string
         return { kind: "needsyou", label: "setup failed", title: "Setup failed",
           description: phone.state_detail ?? "Phone setup failed. Setup will retry automatically." };
       }
-      return phone.state_detail
-        ? { kind: "booting", label: "setting up", title: "Setting up Android", description: phone.state_detail }
-        : { kind: "booting", label: "starting", title: "Starting the codespace",
-          description: "Waiting for GitHub to start this phone." };
+      if (phone.state_detail && phone.state_detail !== START_PENDING_DETAIL && !providerDetail(phone.state_detail))
+        return { kind: "booting", label: "setting up", title: "Setting up Android", description: phone.state_detail };
+      return { kind: "booting", label: "starting", title: "Starting the codespace",
+        description: phone.state_detail ?? "Checking the codespace. The Lab will retry automatically." };
     }
     case "running": {
       if (phone.android_state === "stopping") return { kind: "stopping", label: "stopping", title: "Stopping Android",

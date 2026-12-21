@@ -27,7 +27,7 @@ export type World = { database: Client; base: string; port: number; cookie: stri
  * EMULY_BASE_URL to https://127.0.0.1:<port>: the phone page turns the runner push on only for an
  * https base (runnerEventsUrl). The server still listens on plain http.
  */
-export async function startWorld({ name, skipBuild, log, httpsBase = false }: { name: string; skipBuild: boolean; log: (entry: LogEntry) => void; httpsBase?: boolean }): Promise<World> {
+export async function startWorld({ name, skipBuild, log, httpsBase = false, fileOnly = false }: { name: string; skipBuild: boolean; log: (entry: LogEntry) => void; httpsBase?: boolean; fileOnly?: boolean }): Promise<World> {
   const children: ChildProcess[] = [];
   const close = () => { for (const child of children) stop(child); };
   const step: Step = async (what, work) => {
@@ -54,7 +54,7 @@ export async function startWorld({ name, skipBuild, log, httpsBase = false }: { 
         EMULY_DATABASE_URL: "", EMULY_DB: fileURLToPath(new URL(`.verify/${name}-build.db`, ROOT)) });
       child.on("exit", code => code === 0 ? resolve() : reject(new Error(`next build exited ${code}:\n${child.output.slice(-20).join("\n")}`)));
     }));
-    const { database, env, kind } = await startDatabase(name, start, step);
+    const { database, env, kind } = await startDatabase(name, start, step, fileOnly);
     const key = randomBytes(32).toString("base64");
     const oldKey = randomBytes(32).toString("base64");
     const session = await seed(database);
@@ -127,7 +127,8 @@ type Step = (what: string, work: () => Promise<unknown>) => Promise<void>;
  * Windows build, so without it the server uses a local libSQL file through the same client and
  * SQL. That run has no network hop between the server and the database; `kind` says so.
  */
-async function startDatabase(name: string, start: Start, step: Step): Promise<{ database: Client; env: Record<string, string>; kind: string }> {
+async function startDatabase(name: string, start: Start, step: Step, fileOnly: boolean): Promise<{ database: Client; env: Record<string, string>; kind: string }> {
+  if (!fileOnly) {
   const dbPort = await freePort();
   const turso = start("turso", ["dev", "--port", String(dbPort)], {});
   const remote = createClient({ url: `http://127.0.0.1:${dbPort}` });
@@ -140,6 +141,7 @@ async function startDatabase(name: string, start: Start, step: Step): Promise<{ 
     remote.close();
     if (!turso.output.some(line => line.includes("sqld"))) throw error;
     console.log("sqld is not installed (it has no Windows build), so the server uses a local libSQL file.");
+  }
   }
   const file = fileURLToPath(new URL(`.verify/${name}.db`, ROOT));
   for (const suffix of ["", "-wal", "-shm"]) rmSync(file + suffix, { force: true });

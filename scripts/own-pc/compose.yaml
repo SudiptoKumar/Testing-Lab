@@ -1,0 +1,92 @@
+# Adapted from holtdroid/holtdroid v1.0.0, Apache-2.0. See docs/own-pc/NOTICE.
+# Changes: password required, loopback only, one slot, no sync, no auto restart, pinned images.
+services:
+  api:
+    image: ghcr.io/holtdroid/holtdroid@sha256:bdabb0f9b385189834f6100ce2cb822b51dc87c0713aa028f1315d3044f21307
+    command: ["api", "--config", "/etc/holtdroid/config.yaml"]
+    env_file: ["./credentials"]
+    ports: ["127.0.0.1:18808:8080"]
+    depends_on: [provider-docker]
+    configs:
+      - source: api-config
+        target: /etc/holtdroid/config.yaml
+    volumes:
+      - data:/var/lib/holtdroid
+      - cache:/var/cache/holtdroid
+    networks: [local]
+  provider-docker:
+    image: ghcr.io/holtdroid/holtdroid@sha256:bdabb0f9b385189834f6100ce2cb822b51dc87c0713aa028f1315d3044f21307
+    command: ["provider-docker", "--config", "/etc/holtdroid/config.yaml"]
+    user: "0:0"
+    configs:
+      - source: provider-config
+        target: /etc/holtdroid/config.yaml
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - state:/var/lib/holtdroid
+    networks: [local]
+configs:
+  api-config:
+    content: |
+      listen: ":8080"
+      internalListen: ":8081"
+      internalURL: http://api:8081
+      auth:
+        mode: password
+        sessionKey: env:SESSION_KEY
+        password: env:HOLTDROID_PASSWORD
+      database:
+        type: sqlite
+        path: /var/lib/holtdroid/holtdroid.db
+      storage:
+        type: filesystem
+        filesystem:
+          dir: /var/cache/holtdroid
+      recordings:
+        enabled: false
+        share: false
+      ssh:
+        enabled: false
+        allowADB: false
+        allowReverse: false
+      adb:
+        browser: false
+        ownerOnly: true
+      mcp:
+        enabled: false
+        allowEval: false
+        allowFrida: false
+        allowADB: false
+      scripts:
+        enabled: false
+      webdriver:
+        enabled: false
+      appData:
+        enabled: true
+      sources:
+        - name: local
+          type: filesystem
+          filesystem:
+            dir: /var/lib/holtdroid/apks
+      providers:
+        - name: docker
+          url: http://provider-docker:8080
+  provider-config:
+    content: |
+      listen: ":8080"
+      network: atl-ownpc-net
+      slots: 1
+      imagePullPolicy: Never
+      image: ghcr.io/holtdroid/holtdroid-session@sha256:006bddb577b2b2d4ad84cb394c7d2174933aac69a49af3d37109799e94f40fd5
+      redroid:
+        images:
+          "15": ghcr.io/holtdroid/holtdroid-redroid@sha256:862da632fbafe94086b21ebadc58d9692cd8607cec2e65b358c4aa8a8b121892
+      stateFile: /var/lib/holtdroid/docker-state.json
+networks:
+  local:
+    name: atl-ownpc-net
+volumes:
+  data:
+  cache:
+  state:
+

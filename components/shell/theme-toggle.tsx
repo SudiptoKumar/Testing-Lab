@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import s from "@/components/console.module.css";
 
 export type Theme = "light" | "dark" | "system";
-const key = "emuly-theme";
+const key = "atl-theme";
 let transientTheme: Theme = "light";
 function preference(): Theme {
   try { const value = localStorage.getItem(key); return value === "light" || value === "dark" || value === "system" ? value : transientTheme; }
@@ -21,8 +21,9 @@ function resolved(): "light" | "dark" {
 
 // One icon button: sun in light, moon in dark. Click flips it, with a circular
 // reveal from the button when the browser supports view transitions.
-export function ThemeToggle() {
+export function ThemeToggle({ textOnly = false }: { textOnly?: boolean } = {}) {
   useSyncExternalStore(subscribe, preference, () => "system" as Theme);
+  if (textOnly) return <button data-text-theme="" type="button" aria-label="Toggle dark mode" onClick={event => toggleTheme(event.currentTarget)}>Theme</button>;
   return <button type="button" className={s.theme} aria-label="Toggle dark mode"
     title="Toggle dark mode (t)" onClick={event => toggleTheme(event.currentTarget)}>
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className={s.themeIcon}>

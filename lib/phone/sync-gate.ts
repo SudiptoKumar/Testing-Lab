@@ -26,6 +26,8 @@ export function createSyncGate({ database, sync, clock = Date.now }: {
 
   async function run(userId: number, mode: "due" | "always") {
     const now = clock();
+    if (mode === "due" && (await database.execute({ sql: "SELECT 1 FROM poller_retries WHERE user_id=? AND retry_at>?", args: [userId, now] })).rows.length)
+      return "skipped" as const;
     // The claim is one statement, so two instances cannot both win the same interval.
     const claimed = await database.execute({ sql: `INSERT INTO user_syncs (user_id, next_at) VALUES (?, ?)
       ON CONFLICT(user_id) DO UPDATE SET next_at = excluded.next_at WHERE ? OR user_syncs.next_at <= ?`,

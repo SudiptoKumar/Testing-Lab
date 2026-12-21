@@ -1,12 +1,13 @@
 /** States that need the per-minute pass. A stopped/error/deleted phone needs no
     GitHub call, idle stop or keep-awake ping. */
-export const ACTIVE_PHONE_STATES = ["running", "booting", "stopping"] as const;
+export const ACTIVE_PHONE_STATES = ["running", "booting", "stopping", "pending"] as const;
 
 type Queryable = { execute: (query: string) => Promise<{ rows: Record<string, unknown>[] }> };
 
 export async function hasActivePhones(database: Queryable): Promise<boolean> {
   const row = (await database.execute(
-    `SELECT EXISTS (SELECT 1 FROM phones WHERE state IN ('running', 'booting', 'stopping')) AS active`)).rows[0];
+    `SELECT EXISTS (SELECT 1 FROM phones WHERE state IN ('running', 'booting', 'stopping','pending'))
+       OR EXISTS (SELECT 1 FROM phone_creations c JOIN phones p ON p.id=c.phone_id WHERE c.outcome='unconfirmed' AND p.state!='deleted') AS active`)).rows[0];
   return Number(row?.active) === 1;
 }
 
