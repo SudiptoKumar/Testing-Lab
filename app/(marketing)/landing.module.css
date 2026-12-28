@@ -371,7 +371,7 @@
   }
 
   .factCard {
-    grid-column: span 4;
+    grid-column: span 6;
   }
 
   .lead {
@@ -398,7 +398,8 @@
   }
 
   .factCard {
-    padding: var(--s8);
+    grid-column: span 3;
+    padding: var(--s6);
   }
 
   .factCard h3 {
@@ -427,7 +428,7 @@
   background: transparent;
 }
 .controls button[data-text-theme]:hover { text-decoration: underline; }
-@media (min-width: 900px) {
+@media (min-width: 900px) and (max-width: 1079px) {
   .facts:has(> :nth-child(4)) > .factCard { grid-column: span 6; }
 }
 @media (max-width: 440px) {

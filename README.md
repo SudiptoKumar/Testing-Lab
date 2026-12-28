@@ -6,9 +6,10 @@
 
 **Test Android apps. Right here.**
 
-Three ways to test an Android app: a cloud phone in your own GitHub
-Codespace, Android running in a desktop browser tab, or your real phone
-mirrored on Windows, Linux or macOS. The cloud phone is the main way — sign in,
+Four ways to test an Android app: a cloud phone in your own GitHub
+Codespace, Android running in a desktop browser tab, your real phone
+mirrored on Windows, Linux or macOS, or AI testers that explore your app
+in parallel and report bugs with screenshots. The cloud phone is the main way — sign in,
 install an APK, touch the screen and take screenshots inside one website.
 
 [![Live](https://img.shields.io/badge/live-apptestlab.vercel.app-027a6b)](https://apptestlab.vercel.app)
@@ -50,7 +51,7 @@ that this candidate has run on a phone, VM or Codespace.
 |---|---|
 | <img src="docs/screenshots/in-browser-phone.png" width="300" alt="In-browser Android guide page with the 440 MB first-download warning" /> | <img src="docs/screenshots/real-phone-phone.png" width="300" alt="Real phone guide page for mirroring with Paneless" /> |
 
-## Three ways to test
+## Four ways to test
 
 - **Cloud Android** — the main way. Sign in with GitHub and run a phone in
   your own Codespace, streamed and controlled inside this website:
@@ -64,6 +65,14 @@ that this candidate has run on a phone, VM or Codespace.
   Mac uses a separate scrcpy viewer. Debugging gives this computer control of your
   phone. Use only your own trusted machine. The updated page and commands require
   deployment together.
+- **AI Testers** — 20 AI personas explore your Android and iOS app in
+  parallel on GitHub Actions (sizes, languages, RTL, large text) and return
+  one bug report with screenshots. It is a batch report, not a live phone.
+  Start with 4 testers. Model cost applies: Claude median about $0.27 per
+  phone; a Gemini free route is conditional and its quota and quality are
+  NOT VERIFIED yet, and free-tier content may be used by Google to improve
+  its products, so use test data only:
+  https://apptestlab.vercel.app/ai-testers
 
 ## Features
 
@@ -80,6 +89,8 @@ that this candidate has run on a phone, VM or Codespace.
   unlimited
 - Idle-stop and keep-awake so a forgotten phone does not burn your hours
 - Agent access through an API and CLI for automated testing
+- AI Testers guide: copy-paste setup for parallel AI persona testing with
+  screenshot bug reports (batch, not a live phone; model cost applies)
 - Private Own PC preview, subject to the CachyOS acceptance checklist
 
 ## How it works
@@ -187,6 +198,10 @@ for running it on your own machine with Docker instead.
   under the MIT License, powers the real-phone mirroring option. It is a
   separately downloaded local app. See [the notices](NOTICE.md).
 - Powered by Holtdroid (Apache-2.0). See [the change record](docs/own-pc/NOTICE).
+- [Mobile Agent Testers](https://github.com/pierridotite/mobile-agent-testers)
+  by pierridotite, used under the MIT License, powers the AI Testers
+  option. It runs in the user's own testers repository; it is linked, not
+  bundled.
 - The in-browser option launches a self-hosted
   [WasmDroid](https://github.com/Aditya1404Sal/wasmdroid) runtime
   (Android in WebAssembly) on its own origin,
