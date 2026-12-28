@@ -27,6 +27,12 @@ const options = [
     action: "Set up phone mirroring",
     href: "/real-phone",
   },
+  {
+    title: "AI Testers",
+    detail: "20 AI users test your app in parallel. Android + iOS. Model cost applies.",
+    action: "See AI tester setup",
+    href: "/ai-testers",
+  },
   ...(proofRecorded() ? [{
     title: "Own PC",
     detail: "Run a private Android session on a computer you manage.",
