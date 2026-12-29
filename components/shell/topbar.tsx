@@ -9,7 +9,7 @@ import { UserMenu } from "@/components/shell/user-menu";
 export function Brand() {
   return (
     <Link href="/" className={s.brand}>
-      <svg className={s.dot} viewBox="0 0 256 256" aria-hidden="true"><rect x="13" y="13" width="230" height="230" rx="56" fill="#ffffff" stroke="#101828" strokeWidth="10" /><path d="M108 66 92 40M148 66l16-26" stroke="#027a6b" strokeWidth="12" strokeLinecap="round" /><circle cx="90" cy="36" r="10" fill="#027a6b" /><circle cx="166" cy="36" r="10" fill="#027a6b" /><path d="M128 62l70 142h-36l-34-76-34 76H58z" fill="#101828" /><rect x="96" y="164" width="64" height="18" fill="#027a6b" /></svg>
+      <img className={s.dot} src="/icon.svg" alt="" width={22} height={22} style={{ borderRadius: 6 }} />
       Android Testing Lab
     </Link>
   );
